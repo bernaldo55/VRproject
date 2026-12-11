@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MathSlingshot 3D AR/VR - Level & Leaderboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #090d16; font-family: 'Segoe UI', Roboto, sans-serif; }
+    
+    #camera-feed {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      object-fit: cover; z-index: 1;
+    }
+    
+    #webgl-canvas {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 2; pointer-events: auto;
+    }
+
+    #ui-layer {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 3; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between;
+    }
+
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: flex-start; padding: 12px; gap: 8px;
+    }
+    .question-box {
+      background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(12px);
+      border: 2px solid #38bdf8; border-radius: 16px; padding: 10px 18px;
+      color: #fff; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      flex-grow: 1; max-width: 520px; margin: 0 auto;
+    }
+    .question-level { font-size: 11px; color: #38bdf8; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 800; }
+    .question-text { font-size: 24px; font-weight: 900; margin-top: 4px; text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
+    
+    .score-box {
+      background: rgba(15, 23, 42, 0.88); border: 2px solid #fbbf24; border-radius: 12px;
+      padding: 10px 14px; color: #fbbf24; font-weight: 800; font-size: 16px; white-space: nowrap;
+    }
+
+    .controls-bar {
+      display: flex; justify-content: center; gap: 6px; padding: 12px; pointer-events: auto; flex-wrap: wrap;
+    }
+    button, select, input {
+      background: rgba(30, 41, 59, 0.92); color: white; border: 1px solid #64748b;
+      padding: 9px 12px; border-radius: 10px; font-size: 12px; font-weight: bold;
+      cursor: pointer; backdrop-filter: blur(6px); transition: 0.2s;
+    }
+    button:active { transform: scale(0.95); }
+    .btn-vr { background: #7c3aed; border-color: #a78bfa; }
+    .btn-fs { background: #0284c7; border-color: #38bdf8; }
+    .btn-save { background: #059669; border-color: #34d399; }
+    .btn-rank { background: #d97706; border-color: #fbbf24; }
+
+    /* Layar Awal */
+    #start-screen {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at center, #1e293b, #090d16);
+      z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center;
+      color: white; text-align: center; padding: 24px; pointer-events: auto;
+    }
+    #start-screen h1 { font-size: 28px; margin-bottom: 8px; color: #38bdf8; }
+    #start-screen p { max-width: 440px; margin-bottom: 18px; color: #cbd5e1; font-size: 14px; line-height: 1.5; }
+    .form-group { width: 100%; max-width: 340px; margin-bottom: 14px; text-align: left; }
+    .form-group label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; font-weight: bold; }
+    .form-group input, .form-group select { width: 100%; font-size: 15px; padding: 12px; }
+    
+    .btn-start {
+      background: linear-gradient(135deg, #10b981, #059669); border: none; width: 100%; max-width: 340px;
+      padding: 15px; font-size: 17px; border-radius: 50px; margin-top: 8px;
+      box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
+    }
+    .btn-start-rank {
+      background: rgba(217, 119, 6, 0.25); border: 1px solid #fbbf24; color: #fbbf24;
+      width: 100%; max-width: 340px; padding: 12px; font-size: 15px; border-radius: 50px; margin-top: 10px;
+    }
+
+    /* Modal Papan Peringkat */
+    #leaderboard-modal {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(9, 13, 22, 0.88); backdrop-filter: blur(8px);
+      z-index: 20; display: none; justify-content: center; align-items: center; padding: 16px;
+      pointer-events: auto;
+    }
+    .modal-card {
+      background: #1e293b; border: 2px solid #fbbf24; border-radius: 20px;
+      width: 100%; max-width: 460px; max-height: 85vh; display: flex; flex-direction: column;
+      color: white; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+    }
+    .modal-header {
+      padding: 16px 20px; background: #0f172a; display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #334155;
+    }
+    .modal-header h2 { font-size: 20px; color: #fbbf24; }
+    .modal-body { padding: 16px; overflow-y: auto; flex-grow: 1; }
+    .rank-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    .rank-table th { text-align: left; padding: 10px; background: #0f172a; color: #94a3b8; font-size: 12px; }
+    .rank-table td { padding: 10px; border-bottom: 1px solid #334155; }
+    .rank-1 { color: #fbbf24; font-weight: 900; }
+    .rank-2 { color: #e2e8f0; font-weight: 800; }
+    .rank-3 { color: #d97706; font-weight: 800; }
+
+    /* Reticle VR Box */
+    .vr-reticle {
+      position: fixed; top: 50%; width: 18px; height: 18px;
+      border: 3px solid #22c55e; border-radius: 50%; transform: translate(-50%, -50%);
+      z-index: 4; pointer-events: none; display: none; box-shadow: 0 0 8px #22c55e;
+    }
+    #reticle-left { left: 25%; }
+    #reticle-right { left: 75%; }
+
+    #feedback-toast {
+      position: fixed; top: 42%; left: 50%; transform: translate(-50%, -50%);
+      font-size: 30px; font-weight: 900; padding: 14px 26px; border-radius: 18px;
+      z-index: 15; pointer-events: none; opacity: 0; transition: opacity 0.25s;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center;
+    }
+  </style>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/DeviceOrientationControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/effects/StereoEffect.js"></script>
+</head>
+<body>
+
+  <!-- Layar Awal -->
+  <div id="start-screen">
+    <h1>🎯 MathSlingshot 3D AR/VR</h1>
+    <p>Arahkan kamera ke ruangan sekitarmu! Tembak balon jawaban yang tepat dan raih posisi puncak di Papan Peringkat.</p>
+    
+    <div class="form-group">
+      <label for="player-name">Nama Siswa:</label>
+      <input type="text" id="player-name" placeholder="Ketik namamu..." value="Siswa Juara">
+    </div>
+
+    <div class="form-group">
+      <label for="level-select">Pilih Level Permainan:</label>
+      <select id="level-select">
+        <option value="1">Level 1 (Kelas 1: Tambah & Kurang Dasar)</option>
+        <option value="2">Level 2 (Kelas 2: Ratusan & Kali Dasar)</option>
+        <option value="3">Level 3 (Kelas 3: Kali, Bagi & Pecahan)</option>
+        <option value="4">Level 4 (Kelas 4: Operasi Campuran & Pecahan)</option>
+        <option value="5">Level 5 (Kelas 5: Pecahan & Desimal)</option>
+        <option value="6">Level 6 (Kelas 6: Kombinasi Kompleks)</option>
+      </select>
+    </div>
+
+    <button class="btn-start" onclick="initGame()">MULAI BERMAIN 🚀</button>
+    <button class="btn-start-rank" onclick="openLeaderboard()">🏆 LIHAT PAPAN PERINGKAT</button>
+  </div>
+
+  <!-- Modal Papan Peringkat -->
+  <div id="leaderboard-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🏆 Papan Peringkat</h2>
+        <button onclick="closeLeaderboard()" style="background:#ef4444; border:none; padding:6px 12px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <label style="font-size:12px; color:#94a3b8;">Filter Level:</label>
+          <select id="rank-filter" onchange="loadLeaderboardData()" style="flex-grow:1;">
+            <option value="all">Semua Level</option>
+            <option value="1">Level 1</option>
+            <option value="2">Level 2</option>
+            <option value="3">Level 3</option>
+            <option value="4">Level 4</option>
+            <option value="5">Level 5</option>
+            <option value="6">Level 6</option>
+          </select>
+        </div>
+        <div id="leaderboard-content" style="margin-top:12px; text-align:center; color:#94a3b8;">
+          Memuat data peringkat...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feed Kamera Belakang -->
+  <video id="camera-feed" autoplay playsinline muted></video>
+  
+  <!-- Canvas 3D -->
+  <canvas id="webgl-canvas"></canvas>
+
+  <!-- Reticle VR Box -->
+  <div id="reticle-left" class="vr-reticle"></div>
+  <div id="reticle-right" class="vr-reticle"></div>
+
+  <div id="feedback-toast"></div>
+
+  <!-- Antarmuka HUD -->
+  <div id="ui-layer">
+    <div class="top-bar">
+      <div class="score-box">⭐ <span id="score">0</span></div>
+      <div class="question-box">
+        <div class="question-level" id="level-badge">LEVEL 1</div>
+        <div class="question-text" id="question-display">Menyiapkan Soal...</div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <select id="ingame-level" onchange="changeLevel(this.value)">
+        <option value="1">Level 1</option>
+        <option value="2">Level 2</option>
+        <option value="3">Level 3</option>
+        <option value="4">Level 4</option>
+        <option value="5">Level 5</option>
+        <option value="6">Level 6</option>
+      </select>
+      <button class="btn-fs" onclick="toggleFullScreen()">⛶ Fullscreen</button>
+      <button class="btn-vr" id="btn-vr-toggle" onclick="toggleVRMode()">🥽 VR Box</button>
+      <button onclick="recenterBalloons()">🔄 Reset</button>
+      <button class="btn-save" id="btn-save" onclick="saveScoreToSheet()">💾 Simpan</button>
+      <button class="btn-rank" onclick="openLeaderboard()">🏆 Peringkat</button>
+    </div>
+  </div>
+
+<script>
+  // =========================================================================
+  // TEMPEL URL WEB APP GOOGLE APPS SCRIPT (/exec) ANDA DI BAWAH INI
+  // =========================================================================
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxkfGeqcHymiR8rX0STjKbSBLupvdi-u8FUgSol4TFnDGGY1mEaWCGq8IASwedRTAt1/exec";
+
+  // --- VARIABEL GLOBAL ---
+  let scene, camera, renderer, stereoEffect, controls;
+  let isVRMode = false;
+  let currentLevel = 1;
+  let playerName = "Siswa";
+  let score = 0;
+  let currentAnswer = null;
+  let sheetQuestionsPool = [];
+  let usedQuestionIndices = [];
+  let balloons = [];
+  let projectiles = [];
+  let particles = [];
+  let slingshotGroup, rubberBandLeft, rubberBandRight, ammoMesh;
+  let isDragging = false;
+  let dragStart = { x: 0, y: 0 };
+  let pullVector = new THREE.Vector3(0, 0, 0);
+  let audioCtx = null;
+
+  // --- EFEK SUARA (WEB AUDIO API) ---
+  function playSound(type) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    const now = audioCtx.currentTime;
+    if (type === 'shoot') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(90, now + 0.15);
+      gain.gain.setValueAtTime(0.3, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+      osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'win') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.1);
+      osc.frequency.setValueAtTime(783.99, now + 0.2);
+      gain.gain.setValueAtTime(0.3, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+      osc.start(now); osc.stop(now + 0.4);
+    } else if (type === 'lose') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.linearRampToValueAtTime(110, now + 0.3);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+      osc.start(now); osc.stop(now + 0.3);
+    }
+  }
+
+  // --- 1. INISIALISASI GAME, KAMERA & GIROSKOP ---
+  async function initGame() {
+    playerName = document.getElementById('player-name').value.trim() || "Siswa";
+    currentLevel = parseInt(document.getElementById('level-select').value);
+    document.getElementById('ingame-level').value = currentLevel;
+    document.getElementById('start-screen').style.display = 'none';
+
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      document.getElementById('camera-feed').srcObject = stream;
+    } catch (err) {
+      document.body.style.background = "radial-gradient(circle at top, #1e3a8a, #090d16)";
+    }
+
+    setupThreeJS();
+    await fetchQuestionsFromSheet(currentLevel);
+    nextQuestion();
+    animate();
+  }
+
+  // --- 2. INTEGRASI GOOGLE SHEETS (BANK SOAL & LEADERBOARD) ---
+  async function fetchQuestionsFromSheet(level) {
+    sheetQuestionsPool = [];
+    usedQuestionIndices = [];
+    document.getElementById('question-display').innerText = "Mengambil Soal...";
+    
+    if (!APPS_SCRIPT_URL.includes("script.google.com")) return;
+    try {
+      const res = await fetch(`${APPS_SCRIPT_URL}?action=getQuestions&level=${level}`);
+      const json = await res.json();
+      if (json.status === 'success' && json.data.length > 0) {
+        sheetQuestionsPool = json.data;
+      }
+    } catch (e) {
+      console.warn("Gagal terhubung ke Sheet, menggunakan generator soal otomatis.");
+    }
+  }
+
+  async function saveScoreToSheet() {
+    const btn = document.getElementById('btn-save');
+    if (!APPS_SCRIPT_URL.includes("script.google.com")) {
+      showToast("URL Apps Script belum diisi!", "#f59e0b");
+      return;
+    }
+
+    btn.innerText = "⏳...";
+    btn.disabled = true;
+
+    try {
+      await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'saveScore',
+          name: playerName,
+          level: currentLevel,
+          score: score
+        })
+      });
+      showToast("Skor Masuk Peringkat! 🏆", "#10b981");
+    } catch (err) {
+      showToast("Gagal menyimpan skor ❌", "#ef4444");
+    } finally {
+      btn.innerText = "💾 Simpan";
+      btn.disabled = false;
+    }
+  }
+
+  function openLeaderboard() {
+    document.getElementById('leaderboard-modal').style.display = 'flex';
+    loadLeaderboardData();
+  }
+
+  function closeLeaderboard() {
+    document.getElementById('leaderboard-modal').style.display = 'none';
+  }
+
+  async function loadLeaderboardData() {
+    const container = document.getElementById('leaderboard-content');
+    const filter = document.getElementById('rank-filter').value;
+    container.innerHTML = "⏳ Memuat peringkat terbaru...";
+
+    if (!APPS_SCRIPT_URL.includes("script.google.com")) {
+      container.innerHTML = "<p style='color:#f59e0b;'>Pasang URL Apps Script terlebih dahulu untuk melihat Papan Peringkat online.</p>";
+      return;
+    }
+
+    try {
+      const res = await fetch(`${APPS_SCRIPT_URL}?action=getLeaderboard&level=${filter}`);
+      const json = await res.json();
+
+      if (json.status === 'success' && json.data.length > 0) {
+        let html = `<table class="rank-table">
+          <thead><tr><th>#</th><th>Nama Siswa</th><th>Level</th><th>Skor</th></tr></thead><tbody>`;
+        
+        json.data.forEach((row, idx) => {
+          let medal = `${idx + 1}`;
+          let rowClass = "";
+          if (idx === 0) { medal = "🥇"; rowClass = "rank-1"; }
+          else if (idx === 1) { medal = "🥈"; rowClass = "rank-2"; }
+          else if (idx === 2) { medal = "🥉"; rowClass = "rank-3"; }
+
+          html += `<tr class="${rowClass}">
+            <td>${medal}</td>
+            <td>${escapeHtml(row.name)}</td>
+            <td>Lv.${row.level}</td>
+            <td>${row.score}</td>
+          </tr>`;
+        });
+        html += `</tbody></table>`;
+        container.innerHTML = html;
+      } else {
+        container.innerHTML = "Belum ada data skor untuk level ini.";
+      }
+    } catch (e) {
+      container.innerHTML = "<p style='color:#ef4444;'>Gagal memuat data peringkat.</p>";
+    }
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // --- 3. PENYAJIAN SOAL (PRIORITAS DARI SHEET, LALU AUTO-GENERATOR) ---
+  function nextQuestion() {
+    const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+    // 1. Ambil dari BankSoal Google Sheets jika tersedia
+    if (sheetQuestionsPool.length > 0) {
+      if (usedQuestionIndices.length >= sheetQuestionsPool.length) {
+        usedQuestionIndices = []; // Ulangi siklus jika semua soal di sheet sudah terjawab
+      }
+      let idx;
+      do {
+        idx = rand(0, sheetQuestionsPool.length - 1);
+      } while (usedQuestionIndices.includes(idx));
+      
+      usedQuestionIndices.push(idx);
+      const item = sheetQuestionsPool[idx];
+      currentAnswer = item.a;
+      document.getElementById('level-badge').innerText = `LEVEL ${currentLevel} • ${item.category}`;
+      document.getElementById('question-display').innerText = item.q;
+      spawnBalloons([item.a, ...item.d.slice(0, 3)]);
+      return;
+    }
+
+    // 2. Fallback Generator Otomatis jika Sheet kosong/offline
+    let qText = "", ansVal = 0, ansDisplay = "", distractors = [];
+    if (currentLevel === 1) {
+      const a = rand(2, 15), b = rand(1, 10);
+      qText = `${a} + ${b} = ?`; ansVal = a + b; ansDisplay = ansVal.toString();
+      distractors = [(ansVal + 1).toString(), (ansVal - 1).toString(), (ansVal + 2).toString()];
+    } else if (currentLevel === 2) {
+      const a = rand(3, 8), b = rand(3, 9);
+      qText = `${a} × ${b} = ?`; ansVal = a * b; ansDisplay = ansVal.toString();
+      distractors = [(ansVal + 4).toString(), (ansVal - 3).toString(), (ansVal + 6).toString()];
+    } else if (currentLevel === 3) {
+      const den = rand(4, 8), a = rand(1, 3), b = rand(1, 3);
+      qText = `${a}/${den} + ${b}/${den} = ?`; ansDisplay = `${a + b}/${den}`;
+      distractors = [`${a + b + 1}/${den}`, `${a + b}/${den * 2}`, `1/${den}`];
+    } else if (currentLevel === 4) {
+      qText = `1/2 + 1/4 = ?`; ansDisplay = `3/4`; distractors = [`2/6`, `2/4`, `1/6`];
+    } else if (currentLevel === 5) {
+      qText = `3/4 + 0.5 = ?`; ansDisplay = `1.25`; distractors = [`0.8`, `1.5`, `0.75`];
+    } else {
+      qText = `0.75 × 8 + 1/2 = ?`; ansDisplay = `6.5`; distractors = [`6.0`, `7.5`, `5.5`];
+    }
+
+    currentAnswer = ansDisplay;
+    document.getElementById('level-badge').innerText = `LEVEL ${currentLevel}`;
+    document.getElementById('question-display').innerText = qText;
+    spawnBalloons([ansDisplay, ...distractors]);
+  }
+
+  // --- 4. ENGINE 3D PBR, KETAPEL & BALON ---
+  function setupThreeJS() {
+    const canvas = document.getElementById('webgl-canvas');
+    scene = new THREE.Scene();
+
+    camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.6, 0);
+
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+
+    stereoEffect = new THREE.StereoEffect(renderer);
+    stereoEffect.setSize(window.innerWidth, window.innerHeight);
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.3);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    dirLight.position.set(4, 10, 6);
+    scene.add(dirLight);
+
+    controls = new THREE.DeviceOrientationControls(camera);
+    buildSlingshot();
+
+    window.addEventListener('resize', onWindowResize);
+    canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+    canvas.addEventListener('touchmove', onPointerMove, { passive: false });
+    canvas.addEventListener('touchend', onPointerUp);
+    canvas.addEventListener('mousedown', onPointerDown);
+    canvas.addEventListener('mousemove', onPointerMove);
+    canvas.addEventListener('mouseup', onPointerUp);
+  }
+
+  function buildSlingshot() {
+    slingshotGroup = new THREE.Group();
+    const woodMat = new THREE.MeshPhysicalMaterial({ color: 0x78350f, roughness: 0.35, clearcoat: 0.6 });
+    
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.25, 16), woodMat);
+    handle.position.set(0, -0.35, -0.6);
+    
+    const leftFork = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.22, 16), woodMat);
+    leftFork.position.set(-0.09, -0.18, -0.6);
+    leftFork.rotation.z = 0.45;
+
+    const rightFork = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.22, 16), woodMat);
+    rightFork.position.set(0.09, -0.18, -0.6);
+    rightFork.rotation.z = -0.45;
+
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 });
+    rubberBandLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.18, 8), bandMat);
+    rubberBandRight = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.18, 8), bandMat);
+    
+    const ammoMat = new THREE.MeshPhysicalMaterial({
+      color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.8, roughness: 0.1, clearcoat: 1.0
+    });
+    ammoMesh = new THREE.Mesh(new THREE.SphereGeometry(0.045, 24, 24), ammoMat);
+    ammoMesh.position.set(0, -0.1, -0.6);
+
+    slingshotGroup.add(handle, leftFork, rightFork, rubberBandLeft, rubberBandRight, ammoMesh);
+    camera.add(slingshotGroup);
+    scene.add(camera);
+    updateRubberBands();
+  }
+
+  function updateRubberBands() {
+    const leftTip = new THREE.Vector3(-0.15, -0.09, -0.6);
+    const rightTip = new THREE.Vector3(0.15, -0.09, -0.6);
+    const ammoPos = ammoMesh.position;
+    positionCylinderBetween(rubberBandLeft, leftTip, ammoPos);
+    positionCylinderBetween(rubberBandRight, rightTip, ammoPos);
+  }
+
+  function positionCylinderBetween(mesh, pointA, pointB) {
+    const distance = pointA.distanceTo(pointB);
+    mesh.scale.set(1, distance / 0.18, 1);
+    mesh.position.copy(pointA).add(pointB).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pointB.clone().sub(pointA).normalize());
+  }
+
+  function spawnBalloons(options) {
+    balloons.forEach(b => scene.remove(b.group));
+    balloons = [];
+    options.sort(() => Math.random() - 0.5);
+
+    const colors = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b];
+    const angles = [-0.65, -0.22, 0.22, 0.65];
+
+    options.forEach((optText, idx) => {
+      const group = new THREE.Group();
+      const colorHex = colors[idx % colors.length];
+
+      const balloonMat = new THREE.MeshPhysicalMaterial({
+        color: colorHex, roughness: 0.12, metalness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.08
+      });
+
+      const sphereGeo = new THREE.SphereGeometry(0.55, 32, 32);
+      sphereGeo.scale(1, 1.18, 1);
+      const balloonMesh = new THREE.Mesh(sphereGeo, balloonMat);
+
+      const knot = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.12, 16), balloonMat);
+      knot.position.y = -0.66;
+
+      const stringGeo = new THREE.CylinderGeometry(0.005, 0.005, 1.2, 8);
+      const stringMesh = new THREE.Mesh(stringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      stringMesh.position.y = -1.25;
+
+      const labelSprite = createTextSprite(optText);
+      labelSprite.position.set(0, 0, 0.65);
+
+      group.add(balloonMesh, knot, stringMesh, labelSprite);
+
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      forward.y = 0; forward.normalize();
+      const baseAngle = Math.atan2(forward.x, -forward.z);
+      const angle = baseAngle + angles[idx];
+      const radius = 4.5;
+      const height = 1.6 + (Math.random() * 0.7 - 0.35);
+      
+      group.position.set(Math.sin(angle) * radius, height, -Math.cos(angle) * radius);
+
+      scene.add(group);
+      balloons.push({ group, answer: optText, baseY: height, phase: idx * 1.5, color: colorHex });
+    });
+  }
+
+  function createTextSprite(message) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512; canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(40, 40, 432, 176, 40);
+    ctx.fill();
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.font = 'bold 92px Arial';
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(message, 256, 132);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    const spriteMat = new THREE.SpriteMaterial({ map: texture, depthTest: false });
+    const sprite = new THREE.Sprite(spriteMat);
+    sprite.scale.set(1.35, 0.68, 1);
+    return sprite;
+  }
+
+  function createExplosion(pos, colorHex) {
+    const geo = new THREE.SphereGeometry(0.06, 8, 8);
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    for (let i = 0; i < 18; i++) {
+      const p = new THREE.Mesh(geo, mat);
+      p.position.copy(pos);
+      const vel = new THREE.Vector3((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+      scene.add(p);
+      particles.push({ mesh: p, vel, life: 0 });
+    }
+  }
+
+  // --- KONTROL KETAPEL ---
+  function getClientXY(e) {
+    if (e.touches && e.touches.length > 0) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    return { x: e.clientX, y: e.clientY };
+  }
+
+  function onPointerDown(e) {
+    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT') return;
+    isDragging = true;
+    dragStart = getClientXY(e);
+  }
+
+  function onPointerMove(e) {
+    if (!isDragging) return;
+    e.preventDefault();
+    const pos = getClientXY(e);
+    const dx = (pos.x - dragStart.x) / window.innerWidth;
+    const dy = (pos.y - dragStart.y) / window.innerHeight;
+
+    pullVector.x = THREE.MathUtils.clamp(dx * 0.5, -0.25, 0.25);
+    pullVector.y = THREE.MathUtils.clamp(-dy * 0.5, -0.25, 0.15);
+    pullVector.z = THREE.MathUtils.clamp(Math.abs(dy) * 0.4, 0, 0.3);
+
+    ammoMesh.position.set(pullVector.x, -0.1 + pullVector.y, -0.6 + pullVector.z);
+    updateRubberBands();
+  }
+
+  function onPointerUp() {
+    if (!isDragging) return;
+    isDragging = false;
+    shootProjectile(pullVector.length() < 0.03);
+    pullVector.set(0, 0, 0);
+    ammoMesh.position.set(0, -0.1, -0.6);
+    updateRubberBands();
+  }
+
+  function shootProjectile(isStraightTap) {
+    playSound('shoot');
+    const bulletMat = new THREE.MeshPhysicalMaterial({
+      color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.2, roughness: 0.1
+    });
+    const bullet = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), bulletMat);
+
+    const startPos = new THREE.Vector3(0, -0.1, -0.6);
+    startPos.applyMatrix4(camera.matrixWorld);
+    bullet.position.copy(startPos);
+
+    const direction = new THREE.Vector3(0, 0, -1);
+    if (!isStraightTap) {
+      direction.x = -pullVector.x * 1.5;
+      direction.y = -pullVector.y * 1.5 + 0.08;
+    }
+    direction.applyQuaternion(camera.quaternion).normalize();
+
+    scene.add(bullet);
+    projectiles.push({ mesh: bullet, velocity: direction.multiplyScalar(19), life: 0 });
+  }
+
+  // --- LOOP ANIMASI ---
+  const clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const delta = clock.getDelta();
+    const elapsed = clock.getElapsedTime();
+
+    if (controls) controls.update();
+
+    balloons.forEach(b => {
+      b.group.position.y = b.baseY + Math.sin(elapsed * 2 + b.phase) * 0.15;
+      b.group.lookAt(camera.position);
+    });
+
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.life += delta;
+      p.velocity.y -= 3.2 * delta;
+      p.mesh.position.addScaledVector(p.velocity, delta);
+
+      let hit = false;
+      for (let j = balloons.length - 1; j >= 0; j--) {
+        const b = balloons[j];
+        if (p.mesh.position.distanceTo(b.group.position) < 0.75) {
+          hit = true;
+          handleBalloonHit(b, j);
+          break;
+        }
+      }
+
+      if (hit || p.life > 2.5) {
+        scene.remove(p.mesh);
+        projectiles.splice(i, 1);
+      }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.life += delta;
+      pt.mesh.position.addScaledVector(pt.vel, delta);
+      pt.mesh.scale.multiplyScalar(0.92);
+      if (pt.life > 0.6) {
+        scene.remove(pt.mesh);
+        particles.splice(i, 1);
+      }
+    }
+
+    if (isVRMode) stereoEffect.render(scene, camera);
+    else renderer.render(scene, camera);
+  }
+
+  function handleBalloonHit(balloonObj, index) {
+    createExplosion(balloonObj.group.position, balloonObj.color);
+    scene.remove(balloonObj.group);
+    balloons.splice(index, 1);
+
+    if (balloonObj.answer === currentAnswer) {
+      playSound('win');
+      const bonus = currentLevel * 10; // Skor lebih tinggi untuk level yang lebih sulit
+      score += bonus;
+      document.getElementById('score').innerText = score;
+      showToast(`BENAR! +${bonus} 🎉`, "#10b981");
+      setTimeout(nextQuestion, 950);
+    } else {
+      playSound('lose');
+      showToast("KURANG TEPAT! ❌", "#ef4444");
+    }
+  }
+
+  function showToast(msg, color) {
+    const toast = document.getElementById('feedback-toast');
+    toast.innerText = msg;
+    toast.style.backgroundColor = color;
+    toast.style.color = "#fff";
+    toast.style.opacity = 1;
+    setTimeout(() => { toast.style.opacity = 0; }, 900);
+  }
+
+  // --- KONTROL UI ---
+  function toggleFullScreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen();
+  }
+
+  function toggleVRMode() {
+    isVRMode = !isVRMode;
+    const btn = document.getElementById('btn-vr-toggle');
+    const reticles = document.querySelectorAll('.vr-reticle');
+    
+    if (isVRMode) {
+      btn.innerText = "📱 Normal";
+      reticles.forEach(r => r.style.display = 'block');
+      if (!document.fullscreenElement) toggleFullScreen();
+    } else {
+      btn.innerText = "🥽 VR Box";
+      reticles.forEach(r => r.style.display = 'none');
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+  }
+
+  async function changeLevel(val) {
+    currentLevel = parseInt(val);
+    await fetchQuestionsFromSheet(currentLevel);
+    nextQuestion();
+  }
+
+  function recenterBalloons() {
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    forward.y = 0; forward.normalize();
+    const baseAngle = Math.atan2(forward.x, -forward.z);
+    const offsets = [-0.65, -0.22, 0.22, 0.65];
+
+    balloons.forEach((b, idx) => {
+      const angle = baseAngle + offsets[idx];
+      b.group.position.x = Math.sin(angle) * 4.5;
+      b.group.position.z = -Math.cos(angle) * 4.5;
+    });
+  }
+
+  function onWindowResize() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    stereoEffect.setSize(window.innerWidth, window.innerHeight);
+  }
+</script>
+</body>
+</html>
