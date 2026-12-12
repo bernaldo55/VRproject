@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>MathSlingshot 3D Tactical AR/VR - Optical Distortion</title>
+  <title>MathSlingshot 3D Tactical AR/VR</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body, html { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: 'Segoe UI', Roboto, sans-serif; }
@@ -15,7 +15,7 @@
     }
     .mirror-cam { transform: scaleX(-1); }
     
-    /* Canvas WebGL Three.js (Menangani 3D + Kamera VR + Barrel Distortion Shader) */
+    /* Canvas WebGL Three.js */
     #webgl-canvas {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       z-index: 2; pointer-events: auto;
@@ -28,7 +28,7 @@
     }
 
     /* =====================================================================
-       MODE NORMAL HUD
+       MODE NORMAL HUD & DOCK MENU BAWAH MINIMALIS TRANSPARAN
        ===================================================================== */
     #normal-hud {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -39,43 +39,59 @@
       display: flex; justify-content: space-between; align-items: flex-start; padding: 12px; gap: 8px;
     }
     .question-box {
-      background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(12px);
-      border: 2px solid #38bdf8; border-radius: 16px; padding: 8px 16px;
-      color: #fff; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.6);
-      flex-grow: 1; max-width: 480px; margin: 0 auto;
+      background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(56, 189, 248, 0.65); border-radius: 16px; padding: 8px 16px;
+      color: #fff; text-align: center; box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+      flex-grow: 1; max-width: 460px; margin: 0 auto;
     }
-    .question-level { font-size: 11px; color: #38bdf8; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 800; }
+    .question-level { font-size: 10px; color: #38bdf8; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 800; }
     .question-text { font-size: 24px; font-weight: 900; margin-top: 2px; }
     
     .score-box {
-      background: rgba(15, 23, 42, 0.88); border: 2px solid #fbbf24; border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(251, 191, 36, 0.65); border-radius: 12px;
       padding: 8px 12px; color: #fbbf24; font-weight: 800; font-size: 15px; white-space: nowrap;
     }
 
     #hand-status-badge {
-      align-self: center; background: rgba(15, 23, 42, 0.85); border: 1px solid #38bdf8;
-      color: #e0f2fe; font-size: 12px; font-weight: bold; padding: 5px 14px;
-      border-radius: 20px; margin-top: 4px;
+      align-self: center; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(6px);
+      border: 1px solid rgba(56, 189, 248, 0.4); color: #e0f2fe; font-size: 11px;
+      font-weight: 600; padding: 4px 12px; border-radius: 20px; margin-top: 4px;
     }
 
-    .controls-bar {
-      display: flex; justify-content: center; gap: 6px; padding: 12px; pointer-events: auto; flex-wrap: wrap;
+    /* Dock Menu Bawah Minimalis Transparan Berbasis Ikon */
+    .controls-dock {
+      align-self: center; margin-bottom: 14px; pointer-events: auto;
+      display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+      background: rgba(15, 23, 42, 0.38); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
-    button, select, input {
-      background: rgba(30, 41, 59, 0.92); color: white; border: 1px solid #64748b;
-      padding: 8px 11px; border-radius: 10px; font-size: 12px; font-weight: bold;
-      cursor: pointer; backdrop-filter: blur(6px); transition: 0.2s;
-    }
-    button:active { transform: scale(0.95); }
-    .btn-vr { background: #7c3aed; border-color: #a78bfa; }
-    .btn-fs { background: #0284c7; border-color: #38bdf8; }
-    .btn-save { background: #059669; border-color: #34d399; }
-    .btn-rank { background: #d97706; border-color: #fbbf24; }
-    .btn-hand { background: #0d9488; border-color: #5eead4; }
-    .btn-cam { background: #2563eb; border-color: #60a5fa; }
 
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc; display: flex; justify-content: center; align-items: center;
+      cursor: pointer; transition: all 0.18s ease; padding: 0; position: relative;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .icon-btn:active { transform: scale(0.9); }
+    .icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-btn.active-hand { background: rgba(13, 148, 136, 0.45); border-color: rgba(94, 234, 212, 0.6); color: #5eead4; }
+    .icon-btn.vr-accent { background: rgba(124, 58, 237, 0.45); border-color: rgba(167, 139, 250, 0.65); color: #ddd6fe; }
+    .icon-btn.rank-accent { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); }
+
+    /* Pill Level Minimalis Transparan */
+    .level-pill-select {
+      height: 36px; padding: 0 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #38bdf8; font-size: 12px; font-weight: 800; cursor: pointer; outline: none;
+    }
+    .level-pill-select option { background: #0f172a; color: #fff; }
+
+    /* Crosshair Normal */
     .tactical-crosshair {
-      position: fixed; top: 50%; left: 50%; width: 52px; height: 52px;
+      position: fixed; top: 50%; left: 50%; width: 50px; height: 50px;
       transform: translate(-50%, -50%); z-index: 5; pointer-events: none;
       transition: transform 0.15s ease, filter 0.15s ease;
     }
@@ -85,30 +101,33 @@
     }
 
     /* =====================================================================
-       MODE VR BOX / CARDBOARD AUTENTIK (OPTICAL BARREL DISTORTION + STEREO HUD)
+       MODE VR BOX / CARDBOARD (TOMBOL LENSA TRANSPARAN DI BINGKAI HITAM)
        ===================================================================== */
     #vr-layer {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       z-index: 8; pointer-events: none; display: none;
     }
-    .vr-corner-btn {
-      position: fixed; top: 14px; z-index: 10; pointer-events: auto;
-      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255,255,255,0.4);
-      color: #fff; height: 36px; border-radius: 20px;
-      display: flex; justify-content: center; align-items: center; font-size: 12px; padding: 0 12px;
+    /* Tombol Pojok di Bingkai Hitam VR: Transparan & Minimalis */
+    .vr-frame-icon-btn {
+      position: fixed; top: 12px; z-index: 10; pointer-events: auto;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.72); height: 34px; border-radius: 999px;
+      display: flex; justify-content: center; align-items: center; gap: 4px;
+      cursor: pointer; transition: 0.2s; backdrop-filter: blur(4px);
     }
-    #vr-exit-btn { left: 14px; width: 36px; padding: 0; font-size: 16px; border-radius: 50%; }
-    #vr-top-right-group {
-      position: fixed; top: 14px; right: 14px; z-index: 10; display: flex; gap: 6px; pointer-events: auto;
-    }
-    #vr-top-right-group .vr-corner-btn { position: static; }
+    .vr-frame-icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.18); }
+    #vr-exit-btn { left: 12px; width: 34px; padding: 0; font-size: 15px; }
+    
+    /* Tombol Lensa berada tepat di sudut bingkai hitam kanan atas */
+    #vr-lens-btn { right: 12px; padding: 0 9px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; }
+    #vr-lens-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
 
     #vr-center-divider {
       position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-      width: 2px; height: 34%; background: rgba(255,255,255,0.45); z-index: 9;
+      width: 2px; height: 34%; background: rgba(255,255,255,0.35); z-index: 9;
     }
 
-    /* HUD Duplikat untuk Mata Kiri & Mata Kanan (Diposisikan pas di dalam area lensa barel) */
+    /* HUD Duplikat Mata Kiri & Kanan */
     .vr-eye-hud {
       position: fixed; top: 16%; width: 32%; height: 68%;
       display: flex; flex-direction: column; justify-content: space-between; align-items: center;
@@ -118,9 +137,8 @@
     #vr-hud-right { right: 9%; }
 
     .vr-mini-card {
-      background: rgba(15, 23, 42, 0.84); border: 1.5px solid #38bdf8;
+      background: rgba(15, 23, 42, 0.8); border: 1.5px solid rgba(56, 189, 248, 0.75);
       border-radius: 12px; padding: 5px 8px; color: #fff; width: 92%;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.7);
     }
     .vr-mini-meta {
       display: flex; justify-content: space-between; font-size: 9px; font-weight: 800; color: #38bdf8;
@@ -130,8 +148,8 @@
       font-size: 16px; font-weight: 900; margin-top: 2px; color: #ffffff;
     }
     .vr-mini-hint {
-      background: rgba(0, 0, 0, 0.7); color: #cbd5e1; font-size: 8.5px;
-      padding: 3px 8px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(0, 0, 0, 0.6); color: #cbd5e1; font-size: 8.5px;
+      padding: 3px 8px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.35);
     }
     .vr-mini-crosshair {
       width: 34px; height: 34px; transition: transform 0.15s ease;
@@ -151,16 +169,19 @@
     #start-screen p { max-width: 440px; margin-bottom: 14px; color: #cbd5e1; font-size: 13px; line-height: 1.5; }
     .form-group { width: 100%; max-width: 340px; margin-bottom: 10px; text-align: left; }
     .form-group label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; font-weight: bold; }
-    .form-group input, .form-group select { width: 100%; font-size: 14px; padding: 10px; }
+    .form-group input, .form-group select {
+      width: 100%; font-size: 14px; padding: 10px; background: rgba(30, 41, 59, 0.9);
+      color: white; border: 1px solid #64748b; border-radius: 10px;
+    }
     
     .btn-start {
-      background: linear-gradient(135deg, #10b981, #059669); border: none; width: 100%; max-width: 340px;
-      padding: 13px; font-size: 16px; border-radius: 50px; margin-top: 8px;
-      box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
+      background: linear-gradient(135deg, #10b981, #059669); border: none; color: white; font-weight: bold;
+      width: 100%; max-width: 340px; padding: 13px; font-size: 16px; border-radius: 50px; margin-top: 8px;
+      box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4); cursor: pointer;
     }
     .btn-start-rank {
-      background: rgba(217, 119, 6, 0.25); border: 1px solid #fbbf24; color: #fbbf24;
-      width: 100%; max-width: 340px; padding: 10px; font-size: 14px; border-radius: 50px; margin-top: 8px;
+      background: rgba(217, 119, 6, 0.25); border: 1px solid #fbbf24; color: #fbbf24; font-weight: bold;
+      width: 100%; max-width: 340px; padding: 10px; font-size: 14px; border-radius: 50px; margin-top: 8px; cursor: pointer;
     }
 
     /* Modal Papan Peringkat */
@@ -190,7 +211,7 @@
 
     #feedback-toast {
       position: fixed; top: 38%; left: 50%; transform: translate(-50%, -50%);
-      font-size: 26px; font-weight: 900; padding: 12px 24px; border-radius: 16px;
+      font-size: 24px; font-weight: 900; padding: 10px 22px; border-radius: 16px;
       z-index: 15; pointer-events: none; opacity: 0; transition: opacity 0.25s;
       box-shadow: 0 10px 30px rgba(0,0,0,0.6); text-align: center;
     }
@@ -213,7 +234,7 @@
   <!-- Layar Awal -->
   <div id="start-screen">
     <h1>🎯 MathSlingshot Tactical AR/VR</h1>
-    <p>Gunakan <b>Gestur Tangan di Kamera</b> (Cubit & Lepas untuk menembak) atau sentuh layar! Mendukung Koreksi Lensa Cembung VR Box & Kamera Depan/Belakang.</p>
+    <p>Gunakan <b>Gestur Tangan di Kamera</b> (Cubit & Lepas untuk menembak) atau sentuh layar! Mendukung Koreksi Lensa VR Box & Kamera Depan/Belakang.</p>
     
     <div class="form-group">
       <label for="player-name">Nama Siswa:</label>
@@ -249,12 +270,12 @@
     <div class="modal-card">
       <div class="modal-header">
         <h2>🏆 Papan Peringkat</h2>
-        <button onclick="closeLeaderboard()" style="background:#ef4444; border:none; padding:6px 12px;">✕</button>
+        <button onclick="closeLeaderboard()" style="background:#ef4444; color:white; border:none; border-radius:8px; padding:6px 12px; cursor:pointer;">✕</button>
       </div>
       <div class="modal-body">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <label style="font-size:12px; color:#94a3b8;">Filter Level:</label>
-          <select id="rank-filter" onchange="loadLeaderboardData()" style="flex-grow:1;">
+          <select id="rank-filter" onchange="loadLeaderboardData()" style="flex-grow:1; background:#0f172a; color:white; border:1px solid #475569; padding:8px; border-radius:8px;">
             <option value="all">Semua Level</option>
             <option value="1">Level 1</option>
             <option value="2">Level 2</option>
@@ -279,7 +300,7 @@
   <canvas id="hand-canvas"></canvas>
 
   <!-- =====================================================================
-       HUD MODE NORMAL (TUNGGAL)
+       HUD MODE NORMAL (DOCK BAWAH MINIMALIS TRANSPARAN BERBASIS IKON)
        ===================================================================== -->
   <div id="normal-hud">
     <div style="display:flex; flex-direction:column; width:100%;">
@@ -307,8 +328,10 @@
 
     <div id="feedback-toast"></div>
 
-    <div class="controls-bar">
-      <select id="ingame-level" onchange="changeLevel(this.value)">
+    <!-- DOCK MENU BAWAH MINIMALIS TRANSPARAN DENGAN IKON -->
+    <div class="controls-dock">
+      <!-- Pilih Level -->
+      <select id="ingame-level" class="level-pill-select" onchange="changeLevel(this.value)" title="Pilih Level">
         <option value="1">Lv 1</option>
         <option value="2">Lv 2</option>
         <option value="3">Lv 3</option>
@@ -316,28 +339,89 @@
         <option value="5">Lv 5</option>
         <option value="6">Lv 6</option>
       </select>
-      <button class="btn-cam" id="btn-cam-switch" onclick="switchCamera()">📷 Belakang</button>
-      <button class="btn-hand" id="btn-hand-toggle" onclick="toggleHandTracking()">✋ Tangan: ON</button>
-      <button class="btn-fs" onclick="toggleFullScreen()">⛶ Fullscreen</button>
-      <button class="btn-vr" onclick="toggleVRMode()">🥽 VR Box</button>
-      <button onclick="recenterBalloons()">🔄 Reset</button>
-      <button class="btn-save" id="btn-save" onclick="saveScoreToSheet()">💾 Simpan</button>
-      <button class="btn-rank" onclick="openLeaderboard()">🏆 Peringkat</button>
+
+      <!-- Ganti Kamera Depan / Belakang -->
+      <button class="icon-btn" id="btn-cam-switch" onclick="switchCamera()" title="Ganti Kamera Depan/Belakang">
+        <svg viewBox="0 0 24 24">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <path d="M9 13a3 3 0 1 0 6 0 3 3 0 0 0-6 0"/>
+        </svg>
+      </button>
+
+      <!-- Toggle Hand Tracking -->
+      <button class="icon-btn active-hand" id="btn-hand-toggle" onclick="toggleHandTracking()" title="Kontrol Tangan On/Off">
+        <svg viewBox="0 0 24 24">
+          <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/>
+          <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/>
+          <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/>
+          <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+        </svg>
+      </button>
+
+      <!-- Fullscreen -->
+      <button class="icon-btn" onclick="toggleFullScreen()" title="Layar Penuh">
+        <svg viewBox="0 0 24 24">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+        </svg>
+      </button>
+
+      <!-- Mode VR Box -->
+      <button class="icon-btn vr-accent" onclick="toggleVRMode()" title="Mode VR Box / Cardboard">
+        <svg viewBox="0 0 24 24">
+          <rect x="2" y="7" width="20" height="10" rx="2"/>
+          <path d="M9 17l2-3h2l2 3"/>
+          <circle cx="7.5" cy="12" r="1.5"/>
+          <circle cx="16.5" cy="12" r="1.5"/>
+        </svg>
+      </button>
+
+      <!-- Reset Posisi Balon -->
+      <button class="icon-btn" onclick="recenterBalloons()" title="Reset Posisi Balon">
+        <svg viewBox="0 0 24 24">
+          <polyline points="23 4 23 10 17 10"/>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+      </button>
+
+      <!-- Simpan Skor ke Google Sheets -->
+      <button class="icon-btn" id="btn-save" onclick="saveScoreToSheet()" title="Simpan Skor">
+        <svg viewBox="0 0 24 24">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+          <polyline points="17 21 17 13 7 13 7 21"/>
+          <polyline points="7 3 7 8 15 8"/>
+        </svg>
+      </button>
+
+      <!-- Papan Peringkat -->
+      <button class="icon-btn rank-accent" onclick="openLeaderboard()" title="Papan Peringkat">
+        <svg viewBox="0 0 24 24">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+          <path d="M4 22h16"/>
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+        </svg>
+      </button>
     </div>
   </div>
 
   <!-- =====================================================================
-       HUD MODE VR BOX / GOOGLE CARDBOARD (DUPLIKAT KIRI & KANAN + LENS WARP)
+       HUD MODE VR BOX (BERSIH: TANPA TOMBOL KAMERA, TOMBOL LENSA DI BINGKAI HITAM)
        ===================================================================== -->
   <div id="vr-layer">
-    <!-- Tombol Keluar VR (Kiri Atas) -->
-    <button id="vr-exit-btn" class="vr-corner-btn" onclick="toggleVRMode()" title="Keluar VR">✕</button>
+    <!-- Tombol Keluar VR (Pojok Bingkai Hitam Kiri Atas) -->
+    <button id="vr-exit-btn" class="vr-frame-icon-btn" onclick="toggleVRMode()" title="Keluar VR">✕</button>
     
-    <!-- Tombol Kalibrasi Lensa & Ganti Kamera (Kanan Atas) -->
-    <div id="vr-top-right-group">
-      <button id="vr-lens-btn" class="vr-corner-btn" onclick="cycleLensDistortion()">⚙️ Lensa: Normal</button>
-      <button id="vr-cam-btn" class="vr-corner-btn" onclick="switchCamera()">📷 Belakang</button>
-    </div>
+    <!-- Tombol Kalibrasi Lensa Ringkas & Transparan di Bingkai Hitam Kanan Atas -->
+    <button id="vr-lens-btn" class="vr-frame-icon-btn" onclick="cycleLensDistortion()" title="Kalibrasi Lensa VR">
+      <svg viewBox="0 0 24 24">
+        <circle cx="8" cy="12" r="4"/>
+        <circle cx="16" cy="12" r="4"/>
+        <path d="M12 12h0"/>
+      </svg>
+      <span id="vr-lens-code">1</span>
+    </button>
     
     <div id="vr-center-divider"></div>
 
@@ -402,15 +486,15 @@
 
   // --- VARIABEL GLOBAL ---
   let scene, camera, renderer, stereoEffect, controls, raycaster;
-  let vrRenderTarget, postScene, postCamera, barrelMaterial; // Pipeline Distorsi Lensa Barel
-  let videoTexture, vrBgScene, vrBgCamera, vrBgMesh; // Video Kamera di dalam WebGL VR
+  let vrRenderTarget, postScene, postCamera, barrelMaterial;
+  let videoTexture, vrBgScene, vrBgCamera, vrBgMesh;
 
   let isVRMode = false;
   let lensPresetIndex = 0;
   const lensPresets = [
-    { name: "Normal", k1: 0.28, k2: 0.14, scale: 0.84 },
-    { name: "Kuat",   k1: 0.45, k2: 0.24, scale: 0.78 },
-    { name: "Off",    k1: 0.00, k2: 0.00, scale: 1.00 }
+    { code: "1", name: "Lensa Normal", k1: 0.28, k2: 0.14, scale: 0.84 },
+    { code: "2", name: "Lensa Kuat",   k1: 0.45, k2: 0.24, scale: 0.78 },
+    { code: "0", name: "Lensa Datar",  k1: 0.00, k2: 0.00, scale: 1.00 }
   ];
 
   let isHandTrackingEnabled = true;
@@ -506,17 +590,12 @@
     }
 
     const videoMain = document.getElementById('camera-feed');
-    const camLabel = facingMode === 'environment' ? "📷 Belakang" : "🤳 Depan";
-    document.getElementById('btn-cam-switch').innerText = camLabel;
-    document.getElementById('vr-cam-btn').innerText = camLabel;
-
     if (facingMode === 'user') {
       videoMain.classList.add('mirror-cam');
     } else {
       videoMain.classList.remove('mirror-cam');
     }
 
-    // Update arah cermin tekstur video untuk latar belakang Mode VR
     if (vrBgMesh) {
       vrBgMesh.scale.x = (facingMode === 'user') ? -1 : 1;
     }
@@ -534,7 +613,6 @@
         setupHandTracking(videoMain);
       }
     } catch (err) {
-      console.warn("Kamera tidak aktif:", err);
       document.body.style.background = "radial-gradient(circle at top, #1e3a8a, #090d16)";
       updateHandHintText("⚠️ Kamera tidak aktif (Gunakan sentuh layar)", "#64748b");
     }
@@ -546,7 +624,7 @@
     await startCameraStream(currentFacingMode);
   }
 
-  // --- 2. SISTEM DETEKSI TANGAN LANGSUNG DI KAMERA (MEDIAPIPE HANDS) ---
+  // --- 2. SISTEM DETEKSI TANGAN LANGSUNG DI KAMERA ---
   function setupHandTracking(videoElement) {
     const handCanvas = document.getElementById('hand-canvas');
     const ctx = handCanvas.getContext('2d');
@@ -682,13 +760,13 @@
     const btn = document.getElementById('btn-hand-toggle');
     const handCanvas = document.getElementById('hand-canvas');
     if (isHandTrackingEnabled) {
-      btn.innerText = "✋ Tangan: ON";
-      btn.style.background = "#0d9488";
+      btn.classList.add('active-hand');
+      showToast("Kontrol Tangan Aktif ✋", "#0d9488");
     } else {
-      btn.innerText = "✋ Tangan: OFF";
-      btn.style.background = "#475569";
+      btn.classList.remove('active-hand');
       handCanvas.getContext('2d').clearRect(0, 0, handCanvas.width, handCanvas.height);
       updateHandHintText("👆 Mode Sentuh Layar Aktif", "#64748b");
+      showToast("Kontrol Tangan Nonaktif", "#475569");
     }
   }
 
@@ -715,8 +793,8 @@
       return;
     }
 
-    btn.innerText = "⏳...";
     btn.disabled = true;
+    btn.style.opacity = "0.5";
 
     try {
       await fetch(APPS_SCRIPT_URL, {
@@ -733,8 +811,8 @@
     } catch (err) {
       showToast("Gagal menyimpan skor ❌", "#ef4444");
     } finally {
-      btn.innerText = "💾 Simpan";
       btn.disabled = false;
+      btn.style.opacity = "1";
     }
   }
 
@@ -853,7 +931,7 @@
     spawnBalloons([ansDisplay, ...distractors]);
   }
 
-  // --- 4. ENGINE 3D PBR + WEBGL BARREL DISTORTION SHADER UNTUK LENSA VR BOX ---
+  // --- 4. ENGINE 3D PBR + WEBGL BARREL DISTORTION SHADER ---
   function setupThreeJS() {
     const canvas = document.getElementById('webgl-canvas');
     scene = new THREE.Scene();
@@ -872,7 +950,6 @@
 
     raycaster = new THREE.Raycaster();
 
-    // --- SETUP BARREL DISTORTION PIPELINE (KOREKSI LENSA CEMBUNG VR BOX) ---
     const dpr = renderer.getPixelRatio();
     vrRenderTarget = new THREE.WebGLRenderTarget(
       window.innerWidth * dpr,
@@ -880,7 +957,6 @@
       { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat }
     );
 
-    // Tekstur Video Kamera untuk dirender di dalam WebGL saat Mode VR agar ikut melengkung barel
     const videoEl = document.getElementById('camera-feed');
     videoTexture = new THREE.VideoTexture(videoEl);
     videoTexture.minFilter = THREE.LinearFilter;
@@ -894,7 +970,6 @@
     if (currentFacingMode === 'user') vrBgMesh.scale.x = -1;
     vrBgScene.add(vrBgMesh);
 
-    // Shader Distorsi Barel untuk Lensa Mata Kiri (center 0.25) dan Mata Kanan (center 0.75)
     postScene = new THREE.Scene();
     postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
@@ -923,32 +998,24 @@
         varying vec2 vUv;
 
         void main() {
-          // Tentukan apakah piksel berada di lensa kiri (0..0.5) atau lensa kanan (0.5..1.0)
           bool isRightEye = vUv.x > 0.5;
           vec2 lensCenter = vec2(isRightEye ? 0.75 : 0.25, 0.5);
 
-          // Koordinat relatif terhadap pusat masing-masing lensa (-1 s.d. +1)
           vec2 rel = vec2((vUv.x - lensCenter.x) * 4.0, (vUv.y - lensCenter.y) * 2.0);
-          
-          // Koreksi rasio aspek agar lengkungan lensa bulat simetris
           vec2 relAspect = vec2(rel.x * aspect, rel.y);
           float r2 = dot(relAspect, relAspect);
 
-          // Rumus Brown-Conrady Barrel Distortion (kompensasi lensa cembung VR Box)
           float distortionFactor = (1.0 + k1 * r2 + k2 * r2 * r2) * scale;
           vec2 warpedRel = rel * distortionFactor;
 
-          // Kembalikan ke koordinat tekstur UV
           vec2 warpedUv = vec2(
             lensCenter.x + warpedRel.x * 0.25,
             lensCenter.y + warpedRel.y * 0.5
           );
 
-          // Batas viewport tiap mata (mencegah kebocoran gambar antara mata kiri & kanan)
           float minX = isRightEye ? 0.502 : 0.0;
           float maxX = isRightEye ? 1.0 : 0.498;
 
-          // Jika koordinat melengkung keluar dari batas lensa -> tampilkan hitam pekat (bingkai VR)
           if (warpedUv.x < minX || warpedUv.x > maxX || warpedUv.y < 0.0 || warpedUv.y > 1.0) {
             gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
           } else {
@@ -961,7 +1028,6 @@
     const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), barrelMaterial);
     postScene.add(postQuad);
 
-    // --- PENCAHAYAAN & KETAPEL ---
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.4);
     scene.add(hemiLight);
 
@@ -991,7 +1057,8 @@
     barrelMaterial.uniforms.k1.value = p.k1;
     barrelMaterial.uniforms.k2.value = p.k2;
     barrelMaterial.uniforms.scale.value = p.scale;
-    document.getElementById('vr-lens-btn').innerText = `⚙️ Lensa: ${p.name}`;
+    document.getElementById('vr-lens-code').innerText = p.code;
+    showToast(p.name, "#7c3aed");
   }
 
   function buildTacticalSlingshot() {
@@ -1175,7 +1242,7 @@
   }
 
   function onPointerDown(e) {
-    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT') return;
+    if (e.target.closest('button') || e.target.tagName === 'SELECT') return;
     isDragging = true;
     dragStart = getClientXY(e);
   }
@@ -1226,7 +1293,7 @@
     projectiles.push({ mesh: bullet, velocity: direction.multiplyScalar(20), life: 0 });
   }
 
-  // --- LOOP ANIMASI & RENDERING (NORMAL VS VR BARREL DISTORTION) ---
+  // --- LOOP ANIMASI & RENDERING ---
   const clock = new THREE.Clock();
 
   function animate() {
@@ -1295,22 +1362,18 @@
     }
 
     if (isVRMode) {
-      // 1. Render Kamera + Objek 3D Stereo ke RenderTarget
       renderer.setRenderTarget(vrRenderTarget);
       renderer.autoClear = false;
       renderer.clear();
 
-      // Gambar video kamera di setengah kiri & setengah kanan RenderTarget
       const w = vrRenderTarget.width;
       const h = vrRenderTarget.height;
       renderer.setScissorTest(true);
 
-      // Latar Kamera Mata Kiri
       renderer.setViewport(0, 0, w / 2, h);
       renderer.setScissor(0, 0, w / 2, h);
       renderer.render(vrBgScene, vrBgCamera);
 
-      // Latar Kamera Mata Kanan
       renderer.setViewport(w / 2, 0, w / 2, h);
       renderer.setScissor(w / 2, 0, w / 2, h);
       renderer.render(vrBgScene, vrBgCamera);
@@ -1318,10 +1381,8 @@
       renderer.setScissorTest(false);
       renderer.clearDepth();
 
-      // Render Objek 3D (Balon, Ketapel, Laser) secara Stereo di atas kamera
       stereoEffect.render(scene, camera);
 
-      // 2. Terapkan Shader Distorsi Barel (Cekung/Cembung Optik Lensa) ke Layar Utama
       renderer.setRenderTarget(null);
       renderer.autoClear = true;
       renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
@@ -1383,7 +1444,7 @@
     if (isVRMode) {
       normalHud.style.display = 'none';
       vrLayer.style.display = 'block';
-      camFeed.style.opacity = '0'; // Video kini dirender lewat WebGL Shader agar ikut melengkung barel
+      camFeed.style.opacity = '0';
       if (!document.fullscreenElement) toggleFullScreen();
     } else {
       normalHud.style.display = 'flex';
