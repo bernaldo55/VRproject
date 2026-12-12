@@ -3,61 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>MathSlingshot 3D Tactical AR/VR</title>
+  <title>MathSlingshot 3D Tactical AR/VR - Optical Distortion</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body, html { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: 'Segoe UI', Roboto, sans-serif; }
     
-    /* Video Kamera Live */
+    /* Video Kamera Live Mode Normal */
     #camera-feed {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       object-fit: cover; z-index: 1;
     }
+    .mirror-cam { transform: scaleX(-1); }
     
-    /* Canvas WebGL Three.js */
+    /* Canvas WebGL Three.js (Menangani 3D + Kamera VR + Barrel Distortion Shader) */
     #webgl-canvas {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       z-index: 2; pointer-events: auto;
     }
 
-    /* Canvas Overlay untuk Kerangka Tangan (Hand Tracking Visual) */
+    /* Canvas Overlay Kerangka Tangan */
     #hand-canvas {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       z-index: 3; pointer-events: none;
     }
 
     /* =====================================================================
-       BINGKAI HITAM VR BOX / CARDBOARD (DUAL LENS MASK OVERLAY)
+       MODE NORMAL HUD
        ===================================================================== */
-    #vr-goggles-mask {
+    #normal-hud {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      z-index: 6; pointer-events: none; display: none;
-    }
-    /* Menggunakan SVG Mask agar lubang lensa kiri-kanan & lekukan hidung presisi */
-    #vr-goggles-mask svg {
-      width: 100%; height: 100%; display: block;
-    }
-
-    /* =====================================================================
-       TANDA BIDIK HOLOGRAFIS (+) SEPERTI SENJATA TAKTIS
-       ===================================================================== */
-    .tactical-crosshair {
-      position: fixed; top: 50%; left: 50%; width: 54px; height: 54px;
-      transform: translate(-50%, -50%); z-index: 5; pointer-events: none;
-      transition: transform 0.15s ease, filter 0.15s ease;
-    }
-    .tactical-crosshair.locked {
-      transform: translate(-50%, -50%) scale(1.22);
-      filter: drop-shadow(0 0 10px #22c55e);
-    }
-    /* Posisi crosshair saat Mode VR Box (kiri 25% dan kanan 75%) */
-    .vr-crosshair-left { left: 25%; display: none; }
-    .vr-crosshair-right { left: 75%; display: none; }
-
-    /* Lapisan UI HUD */
-    #ui-layer {
-      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      z-index: 7; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between;
+      z-index: 6; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between;
     }
 
     .top-bar {
@@ -67,17 +42,16 @@
       background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(12px);
       border: 2px solid #38bdf8; border-radius: 16px; padding: 8px 16px;
       color: #fff; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.6);
-      flex-grow: 1; max-width: 500px; margin: 0 auto;
+      flex-grow: 1; max-width: 480px; margin: 0 auto;
     }
     .question-level { font-size: 11px; color: #38bdf8; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 800; }
-    .question-text { font-size: 24px; font-weight: 900; margin-top: 2px; text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
+    .question-text { font-size: 24px; font-weight: 900; margin-top: 2px; }
     
     .score-box {
       background: rgba(15, 23, 42, 0.88); border: 2px solid #fbbf24; border-radius: 12px;
       padding: 8px 12px; color: #fbbf24; font-weight: 800; font-size: 15px; white-space: nowrap;
     }
 
-    /* Indikator Status Deteksi Tangan */
     #hand-status-badge {
       align-self: center; background: rgba(15, 23, 42, 0.85); border: 1px solid #38bdf8;
       color: #e0f2fe; font-size: 12px; font-weight: bold; padding: 5px 14px;
@@ -89,7 +63,7 @@
     }
     button, select, input {
       background: rgba(30, 41, 59, 0.92); color: white; border: 1px solid #64748b;
-      padding: 9px 12px; border-radius: 10px; font-size: 12px; font-weight: bold;
+      padding: 8px 11px; border-radius: 10px; font-size: 12px; font-weight: bold;
       cursor: pointer; backdrop-filter: blur(6px); transition: 0.2s;
     }
     button:active { transform: scale(0.95); }
@@ -98,6 +72,73 @@
     .btn-save { background: #059669; border-color: #34d399; }
     .btn-rank { background: #d97706; border-color: #fbbf24; }
     .btn-hand { background: #0d9488; border-color: #5eead4; }
+    .btn-cam { background: #2563eb; border-color: #60a5fa; }
+
+    .tactical-crosshair {
+      position: fixed; top: 50%; left: 50%; width: 52px; height: 52px;
+      transform: translate(-50%, -50%); z-index: 5; pointer-events: none;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .tactical-crosshair.locked {
+      transform: translate(-50%, -50%) scale(1.22);
+      filter: drop-shadow(0 0 10px #22c55e);
+    }
+
+    /* =====================================================================
+       MODE VR BOX / CARDBOARD AUTENTIK (OPTICAL BARREL DISTORTION + STEREO HUD)
+       ===================================================================== */
+    #vr-layer {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 8; pointer-events: none; display: none;
+    }
+    .vr-corner-btn {
+      position: fixed; top: 14px; z-index: 10; pointer-events: auto;
+      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255,255,255,0.4);
+      color: #fff; height: 36px; border-radius: 20px;
+      display: flex; justify-content: center; align-items: center; font-size: 12px; padding: 0 12px;
+    }
+    #vr-exit-btn { left: 14px; width: 36px; padding: 0; font-size: 16px; border-radius: 50%; }
+    #vr-top-right-group {
+      position: fixed; top: 14px; right: 14px; z-index: 10; display: flex; gap: 6px; pointer-events: auto;
+    }
+    #vr-top-right-group .vr-corner-btn { position: static; }
+
+    #vr-center-divider {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 2px; height: 34%; background: rgba(255,255,255,0.45); z-index: 9;
+    }
+
+    /* HUD Duplikat untuk Mata Kiri & Mata Kanan (Diposisikan pas di dalam area lensa barel) */
+    .vr-eye-hud {
+      position: fixed; top: 16%; width: 32%; height: 68%;
+      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+      z-index: 9; pointer-events: none; text-align: center;
+    }
+    #vr-hud-left { left: 9%; }
+    #vr-hud-right { right: 9%; }
+
+    .vr-mini-card {
+      background: rgba(15, 23, 42, 0.84); border: 1.5px solid #38bdf8;
+      border-radius: 12px; padding: 5px 8px; color: #fff; width: 92%;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.7);
+    }
+    .vr-mini-meta {
+      display: flex; justify-content: space-between; font-size: 9px; font-weight: 800; color: #38bdf8;
+    }
+    .vr-mini-score { color: #fbbf24; }
+    .vr-mini-question {
+      font-size: 16px; font-weight: 900; margin-top: 2px; color: #ffffff;
+    }
+    .vr-mini-hint {
+      background: rgba(0, 0, 0, 0.7); color: #cbd5e1; font-size: 8.5px;
+      padding: 3px 8px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+    .vr-mini-crosshair {
+      width: 34px; height: 34px; transition: transform 0.15s ease;
+    }
+    .vr-mini-crosshair.locked {
+      transform: scale(1.25); filter: drop-shadow(0 0 8px #22c55e);
+    }
 
     /* Layar Awal */
     #start-screen {
@@ -106,20 +147,20 @@
       z-index: 20; display: flex; flex-direction: column; justify-content: center; align-items: center;
       color: white; text-align: center; padding: 24px; pointer-events: auto;
     }
-    #start-screen h1 { font-size: 28px; margin-bottom: 8px; color: #38bdf8; }
-    #start-screen p { max-width: 440px; margin-bottom: 16px; color: #cbd5e1; font-size: 13px; line-height: 1.5; }
-    .form-group { width: 100%; max-width: 340px; margin-bottom: 12px; text-align: left; }
+    #start-screen h1 { font-size: 26px; margin-bottom: 8px; color: #38bdf8; }
+    #start-screen p { max-width: 440px; margin-bottom: 14px; color: #cbd5e1; font-size: 13px; line-height: 1.5; }
+    .form-group { width: 100%; max-width: 340px; margin-bottom: 10px; text-align: left; }
     .form-group label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; font-weight: bold; }
-    .form-group input, .form-group select { width: 100%; font-size: 14px; padding: 11px; }
+    .form-group input, .form-group select { width: 100%; font-size: 14px; padding: 10px; }
     
     .btn-start {
       background: linear-gradient(135deg, #10b981, #059669); border: none; width: 100%; max-width: 340px;
-      padding: 14px; font-size: 17px; border-radius: 50px; margin-top: 8px;
+      padding: 13px; font-size: 16px; border-radius: 50px; margin-top: 8px;
       box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
     }
     .btn-start-rank {
       background: rgba(217, 119, 6, 0.25); border: 1px solid #fbbf24; color: #fbbf24;
-      width: 100%; max-width: 340px; padding: 11px; font-size: 14px; border-radius: 50px; margin-top: 10px;
+      width: 100%; max-width: 340px; padding: 10px; font-size: 14px; border-radius: 50px; margin-top: 8px;
     }
 
     /* Modal Papan Peringkat */
@@ -132,7 +173,7 @@
     .modal-card {
       background: #1e293b; border: 2px solid #fbbf24; border-radius: 20px;
       width: 100%; max-width: 460px; max-height: 85vh; display: flex; flex-direction: column;
-      color: white; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+      color: white; overflow: hidden;
     }
     .modal-header {
       padding: 14px 18px; background: #0f172a; display: flex; justify-content: space-between; align-items: center;
@@ -149,9 +190,13 @@
 
     #feedback-toast {
       position: fixed; top: 38%; left: 50%; transform: translate(-50%, -50%);
-      font-size: 28px; font-weight: 900; padding: 12px 24px; border-radius: 16px;
+      font-size: 26px; font-weight: 900; padding: 12px 24px; border-radius: 16px;
       z-index: 15; pointer-events: none; opacity: 0; transition: opacity 0.25s;
       box-shadow: 0 10px 30px rgba(0,0,0,0.6); text-align: center;
+    }
+    .vr-toast {
+      font-size: 13px; font-weight: 900; padding: 5px 10px; border-radius: 10px;
+      opacity: 0; transition: opacity 0.25s; color: #fff;
     }
   </style>
 
@@ -160,7 +205,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/DeviceOrientationControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/effects/StereoEffect.js"></script>
 
-  <!-- MediaPipe Hands untuk Kontrol Tangan Langsung di Kamera -->
+  <!-- MediaPipe Hands -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -168,11 +213,19 @@
   <!-- Layar Awal -->
   <div id="start-screen">
     <h1>🎯 MathSlingshot Tactical AR/VR</h1>
-    <p>Gunakan <b>Gestur Tangan di Kamera</b> (Cubit & Lepas untuk menembak) atau sentuh layar! Bidik balon jawaban dengan ketapel taktis 3D.</p>
+    <p>Gunakan <b>Gestur Tangan di Kamera</b> (Cubit & Lepas untuk menembak) atau sentuh layar! Mendukung Koreksi Lensa Cembung VR Box & Kamera Depan/Belakang.</p>
     
     <div class="form-group">
       <label for="player-name">Nama Siswa:</label>
       <input type="text" id="player-name" placeholder="Ketik namamu..." value="Siswa Juara">
+    </div>
+
+    <div class="form-group">
+      <label for="camera-select-start">Pilih Kamera Awal:</label>
+      <select id="camera-select-start">
+        <option value="environment">📷 Kamera Belakang (AR Ruang Nyata)</option>
+        <option value="user">🤳 Kamera Depan (Selfie / Laptop)</option>
+      </select>
     </div>
 
     <div class="form-group">
@@ -218,76 +271,17 @@
     </div>
   </div>
 
-  <!-- Feed Kamera Live -->
+  <!-- Feed Kamera Mode Normal -->
   <video id="camera-feed" autoplay playsinline muted></video>
   
   <!-- Canvas 3D & Canvas Overlay Tangan -->
   <canvas id="webgl-canvas"></canvas>
   <canvas id="hand-canvas"></canvas>
 
-  <!-- TANDA BIDIK HOLOGRAFIS (+) MODE NORMAL -->
-  <div id="crosshair-normal" class="tactical-crosshair">
-    <svg viewBox="0 0 100 100" width="100%" height="100%">
-      <circle cx="50" cy="50" r="36" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="18 10" opacity="0.85"/>
-      <circle cx="50" cy="50" r="4" fill="#ef4444"/>
-      <line x1="50" y1="8" x2="50" y2="30" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
-      <line x1="50" y1="70" x2="50" y2="92" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
-      <line x1="8" y1="50" x2="30" y2="50" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
-      <line x1="70" y1="50" x2="92" y2="50" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
-    </svg>
-  </div>
-
-  <!-- TANDA BIDIK HOLOGRAFIS (+) MODE VR BOX (MATA KIRI & KANAN) -->
-  <div id="crosshair-vr-left" class="tactical-crosshair vr-crosshair-left">
-    <svg viewBox="0 0 100 100" width="100%" height="100%">
-      <circle cx="50" cy="50" r="34" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="16 10"/>
-      <circle cx="50" cy="50" r="5" fill="#ef4444"/>
-      <line x1="50" y1="10" x2="50" y2="32" stroke="#22c55e" stroke-width="4"/>
-      <line x1="50" y1="68" x2="50" y2="90" stroke="#22c55e" stroke-width="4"/>
-      <line x1="10" y1="50" x2="32" y2="50" stroke="#22c55e" stroke-width="4"/>
-      <line x1="68" y1="50" x2="90" y2="50" stroke="#22c55e" stroke-width="4"/>
-    </svg>
-  </div>
-  <div id="crosshair-vr-right" class="tactical-crosshair vr-crosshair-right">
-    <svg viewBox="0 0 100 100" width="100%" height="100%">
-      <circle cx="50" cy="50" r="34" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="16 10"/>
-      <circle cx="50" cy="50" r="5" fill="#ef4444"/>
-      <line x1="50" y1="10" x2="50" y2="32" stroke="#22c55e" stroke-width="4"/>
-      <line x1="50" y1="68" x2="50" y2="90" stroke="#22c55e" stroke-width="4"/>
-      <line x1="10" y1="50" x2="32" y2="50" stroke="#22c55e" stroke-width="4"/>
-      <line x1="68" y1="50" x2="90" y2="50" stroke="#22c55e" stroke-width="4"/>
-    </svg>
-  </div>
-
-  <!-- BINGKAI HITAM VR BOX / GOOGLE CARDBOARD (DUAL LENS MASK) -->
-  <div id="vr-goggles-mask">
-    <svg viewBox="0 0 1000 500" preserveAspectRatio="none">
-      <defs>
-        <mask id="cardboard-lenses">
-          <!-- Area putih = tertutup bingkai hitam penuh -->
-          <rect x="0" y="0" width="1000" height="500" fill="white"/>
-          <!-- Lubang Lensa Mata Kiri (hitam = transparan melihat game) -->
-          <rect x="35" y="45" width="420" height="410" rx="145" ry="145" fill="black"/>
-          <!-- Lubang Lensa Mata Kanan -->
-          <rect x="545" y="45" width="420" height="410" rx="145" ry="145" fill="black"/>
-          <!-- Lekukan Hidung (Nose Bridge) di bagian bawah tengah tertutup bingkai hitam -->
-          <path d="M 445 500 Q 500 370 555 500 Z" fill="white"/>
-        </mask>
-      </defs>
-      <!-- Bingkai Hitam Solid VR Box -->
-      <rect x="0" y="0" width="1000" height="500" fill="#050505" mask="url(#cardboard-lenses)"/>
-      <!-- Garis Pemisah Lensa Tengah -->
-      <line x1="500" y1="0" x2="500" y2="500" stroke="#000000" stroke-width="14"/>
-      <!-- Ring Lensa Halus -->
-      <rect x="35" y="45" width="420" height="410" rx="145" ry="145" fill="none" stroke="#1e293b" stroke-width="4"/>
-      <rect x="545" y="45" width="420" height="410" rx="145" ry="145" fill="none" stroke="#1e293b" stroke-width="4"/>
-    </svg>
-  </div>
-
-  <div id="feedback-toast"></div>
-
-  <!-- Antarmuka HUD -->
-  <div id="ui-layer">
+  <!-- =====================================================================
+       HUD MODE NORMAL (TUNGGAL)
+       ===================================================================== -->
+  <div id="normal-hud">
     <div style="display:flex; flex-direction:column; width:100%;">
       <div class="top-bar">
         <div class="score-box">⭐ <span id="score">0</span></div>
@@ -299,6 +293,20 @@
       <div id="hand-status-badge">✋ Hand Tracking: Menyiapkan AI Kamera...</div>
     </div>
 
+    <!-- Tanda Bidik (+) Mode Normal -->
+    <div id="crosshair-normal" class="tactical-crosshair">
+      <svg viewBox="0 0 100 100" width="100%" height="100%">
+        <circle cx="50" cy="50" r="36" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="18 10" opacity="0.85"/>
+        <circle cx="50" cy="50" r="4" fill="#ef4444"/>
+        <line x1="50" y1="8" x2="50" y2="30" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+        <line x1="50" y1="70" x2="50" y2="92" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+        <line x1="8" y1="50" x2="30" y2="50" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+        <line x1="70" y1="50" x2="92" y2="50" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <div id="feedback-toast"></div>
+
     <div class="controls-bar">
       <select id="ingame-level" onchange="changeLevel(this.value)">
         <option value="1">Lv 1</option>
@@ -308,12 +316,81 @@
         <option value="5">Lv 5</option>
         <option value="6">Lv 6</option>
       </select>
+      <button class="btn-cam" id="btn-cam-switch" onclick="switchCamera()">📷 Belakang</button>
       <button class="btn-hand" id="btn-hand-toggle" onclick="toggleHandTracking()">✋ Tangan: ON</button>
       <button class="btn-fs" onclick="toggleFullScreen()">⛶ Fullscreen</button>
-      <button class="btn-vr" id="btn-vr-toggle" onclick="toggleVRMode()">🥽 VR Box</button>
+      <button class="btn-vr" onclick="toggleVRMode()">🥽 VR Box</button>
       <button onclick="recenterBalloons()">🔄 Reset</button>
       <button class="btn-save" id="btn-save" onclick="saveScoreToSheet()">💾 Simpan</button>
       <button class="btn-rank" onclick="openLeaderboard()">🏆 Peringkat</button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       HUD MODE VR BOX / GOOGLE CARDBOARD (DUPLIKAT KIRI & KANAN + LENS WARP)
+       ===================================================================== -->
+  <div id="vr-layer">
+    <!-- Tombol Keluar VR (Kiri Atas) -->
+    <button id="vr-exit-btn" class="vr-corner-btn" onclick="toggleVRMode()" title="Keluar VR">✕</button>
+    
+    <!-- Tombol Kalibrasi Lensa & Ganti Kamera (Kanan Atas) -->
+    <div id="vr-top-right-group">
+      <button id="vr-lens-btn" class="vr-corner-btn" onclick="cycleLensDistortion()">⚙️ Lensa: Normal</button>
+      <button id="vr-cam-btn" class="vr-corner-btn" onclick="switchCamera()">📷 Belakang</button>
+    </div>
+    
+    <div id="vr-center-divider"></div>
+
+    <!-- HUD MATA KIRI -->
+    <div id="vr-hud-left" class="vr-eye-hud">
+      <div class="vr-mini-card">
+        <div class="vr-mini-meta">
+          <span id="vr-lvl-left">LEVEL 1</span>
+          <span class="vr-mini-score">⭐ <span id="vr-score-left">0</span></span>
+        </div>
+        <div class="vr-mini-question" id="vr-q-left">15 - 6 = ?</div>
+      </div>
+
+      <div id="vr-toast-left" class="vr-toast">BENAR!</div>
+
+      <div id="vr-ch-left" class="vr-mini-crosshair">
+        <svg viewBox="0 0 100 100" width="100%" height="100%">
+          <circle cx="50" cy="50" r="34" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="16 10"/>
+          <circle cx="50" cy="50" r="5" fill="#ef4444"/>
+          <line x1="50" y1="10" x2="50" y2="32" stroke="#22c55e" stroke-width="4"/>
+          <line x1="50" y1="68" x2="50" y2="90" stroke="#22c55e" stroke-width="4"/>
+          <line x1="10" y1="50" x2="32" y2="50" stroke="#22c55e" stroke-width="4"/>
+          <line x1="68" y1="50" x2="90" y2="50" stroke="#22c55e" stroke-width="4"/>
+        </svg>
+      </div>
+
+      <div class="vr-mini-hint" id="vr-hint-left">🤏 Cubit jari di depan kamera untuk menembak</div>
+    </div>
+
+    <!-- HUD MATA KANAN (Duplikat Identik) -->
+    <div id="vr-hud-right" class="vr-eye-hud">
+      <div class="vr-mini-card">
+        <div class="vr-mini-meta">
+          <span id="vr-lvl-right">LEVEL 1</span>
+          <span class="vr-mini-score">⭐ <span id="vr-score-right">0</span></span>
+        </div>
+        <div class="vr-mini-question" id="vr-q-right">15 - 6 = ?</div>
+      </div>
+
+      <div id="vr-toast-right" class="vr-toast">BENAR!</div>
+
+      <div id="vr-ch-right" class="vr-mini-crosshair">
+        <svg viewBox="0 0 100 100" width="100%" height="100%">
+          <circle cx="50" cy="50" r="34" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="16 10"/>
+          <circle cx="50" cy="50" r="5" fill="#ef4444"/>
+          <line x1="50" y1="10" x2="50" y2="32" stroke="#22c55e" stroke-width="4"/>
+          <line x1="50" y1="68" x2="50" y2="90" stroke="#22c55e" stroke-width="4"/>
+          <line x1="10" y1="50" x2="32" y2="50" stroke="#22c55e" stroke-width="4"/>
+          <line x1="68" y1="50" x2="90" y2="50" stroke="#22c55e" stroke-width="4"/>
+        </svg>
+      </div>
+
+      <div class="vr-mini-hint" id="vr-hint-right">🤏 Cubit jari di depan kamera untuk menembak</div>
     </div>
   </div>
 
@@ -325,8 +402,22 @@
 
   // --- VARIABEL GLOBAL ---
   let scene, camera, renderer, stereoEffect, controls, raycaster;
+  let vrRenderTarget, postScene, postCamera, barrelMaterial; // Pipeline Distorsi Lensa Barel
+  let videoTexture, vrBgScene, vrBgCamera, vrBgMesh; // Video Kamera di dalam WebGL VR
+
   let isVRMode = false;
+  let lensPresetIndex = 0;
+  const lensPresets = [
+    { name: "Normal", k1: 0.28, k2: 0.14, scale: 0.84 },
+    { name: "Kuat",   k1: 0.45, k2: 0.24, scale: 0.78 },
+    { name: "Off",    k1: 0.00, k2: 0.00, scale: 1.00 }
+  ];
+
   let isHandTrackingEnabled = true;
+  let currentFacingMode = "environment";
+  let activeStream = null;
+  let handsInstance = null;
+
   let currentLevel = 1;
   let playerName = "Siswa";
   let score = 0;
@@ -337,8 +428,7 @@
   let projectiles = [];
   let particles = [];
   
-  // Ketapel Taktis & Laser
-  let slingshotGroup, rubberBandLeft, rubberBandRight, ammoMesh, laserLine, holoSightMesh;
+  let slingshotGroup, rubberBandLeft, rubberBandRight, ammoMesh, laserLine;
   let isDragging = false;
   let isHandPinching = false;
   let dragStart = { x: 0, y: 0 };
@@ -387,10 +477,12 @@
     }
   }
 
-  // --- 1. INISIALISASI GAME, KAMERA, HAND TRACKING & GIROSKOP ---
+  // --- 1. INISIALISASI GAME & KAMERA ---
   async function initGame() {
     playerName = document.getElementById('player-name').value.trim() || "Siswa";
     currentLevel = parseInt(document.getElementById('level-select').value);
+    currentFacingMode = document.getElementById('camera-select-start').value;
+
     document.getElementById('ingame-level').value = currentLevel;
     document.getElementById('start-screen').style.display = 'none';
 
@@ -400,49 +492,82 @@
       try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
     }
 
-    const videoEl = document.getElementById('camera-feed');
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false
-      });
-      videoEl.srcObject = stream;
-      await videoEl.play();
-      setupHandTracking(videoEl);
-    } catch (err) {
-      document.body.style.background = "radial-gradient(circle at top, #1e3a8a, #090d16)";
-      document.getElementById('hand-status-badge').innerText = "⚠️ Kamera tidak aktif (Mode Touch/VR)";
-    }
-
+    await startCameraStream(currentFacingMode);
     setupThreeJS();
     await fetchQuestionsFromSheet(currentLevel);
     nextQuestion();
     animate();
   }
 
+  async function startCameraStream(facingMode) {
+    if (activeStream) {
+      activeStream.getTracks().forEach(track => track.stop());
+      activeStream = null;
+    }
+
+    const videoMain = document.getElementById('camera-feed');
+    const camLabel = facingMode === 'environment' ? "📷 Belakang" : "🤳 Depan";
+    document.getElementById('btn-cam-switch').innerText = camLabel;
+    document.getElementById('vr-cam-btn').innerText = camLabel;
+
+    if (facingMode === 'user') {
+      videoMain.classList.add('mirror-cam');
+    } else {
+      videoMain.classList.remove('mirror-cam');
+    }
+
+    // Update arah cermin tekstur video untuk latar belakang Mode VR
+    if (vrBgMesh) {
+      vrBgMesh.scale.x = (facingMode === 'user') ? -1 : 1;
+    }
+
+    try {
+      activeStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+
+      videoMain.srcObject = activeStream;
+      await videoMain.play();
+
+      if (!handsInstance) {
+        setupHandTracking(videoMain);
+      }
+    } catch (err) {
+      console.warn("Kamera tidak aktif:", err);
+      document.body.style.background = "radial-gradient(circle at top, #1e3a8a, #090d16)";
+      updateHandHintText("⚠️ Kamera tidak aktif (Gunakan sentuh layar)", "#64748b");
+    }
+  }
+
+  async function switchCamera() {
+    currentFacingMode = (currentFacingMode === 'environment') ? 'user' : 'environment';
+    showToast(currentFacingMode === 'environment' ? "Kamera Belakang 📷" : "Kamera Depan 🤳", "#2563eb");
+    await startCameraStream(currentFacingMode);
+  }
+
   // --- 2. SISTEM DETEKSI TANGAN LANGSUNG DI KAMERA (MEDIAPIPE HANDS) ---
   function setupHandTracking(videoElement) {
     const handCanvas = document.getElementById('hand-canvas');
     const ctx = handCanvas.getContext('2d');
-    const statusBadge = document.getElementById('hand-status-badge');
 
     if (typeof Hands === 'undefined') {
-      statusBadge.innerText = "⚠️ Modul Hand Tracking gagal dimuat";
+      updateHandHintText("⚠️ Modul Hand Tracking gagal dimuat", "#64748b");
       return;
     }
 
-    const hands = new Hands({
+    handsInstance = new Hands({
       locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
     });
 
-    hands.setOptions({
+    handsInstance.setOptions({
       maxNumHands: 1,
       modelComplexity: 1,
       minDetectionConfidence: 0.65,
       minTrackingConfidence: 0.6
     });
 
-    hands.onResults((results) => {
+    handsInstance.onResults((results) => {
       handCanvas.width = window.innerWidth;
       handCanvas.height = window.innerHeight;
       ctx.clearRect(0, 0, handCanvas.width, handCanvas.height);
@@ -451,95 +576,105 @@
 
       if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
         const landmarks = results.multiHandLandmarks[0];
-        
-        // Titik 4 = Ujung Ibu Jari, Titik 8 = Ujung Jari Telunjuk
+        const isFrontCam = (currentFacingMode === 'user');
+        const getX = (x) => isFrontCam ? (1 - x) : x;
+
         const thumbTip = landmarks[4];
         const indexTip = landmarks[8];
 
-        // Konversi koordinat normalisasi (0..1) ke piksel layar
-        const ix = indexTip.x * handCanvas.width;
+        const ix = getX(indexTip.x) * handCanvas.width;
         const iy = indexTip.y * handCanvas.height;
-        const tx = thumbTip.x * handCanvas.width;
+        const tx = getX(thumbTip.x) * handCanvas.width;
         const ty = thumbTip.y * handCanvas.height;
 
-        // Hitung jarak antara ibu jari & telunjuk untuk deteksi gestur CUBIT (Pinch)
         const pinchDist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
         const currentlyPinching = pinchDist < 0.065;
 
-        // Gambar visual indikator tangan & titik cubitan di layar
-        drawHandIndicator(ctx, landmarks, ix, iy, tx, ty, currentlyPinching);
+        drawHandIndicator(ctx, landmarks, ix, iy, tx, ty, currentlyPinching, isFrontCam);
 
         if (currentlyPinching) {
           if (!isHandPinching) {
             isHandPinching = true;
             playSound('lock');
           }
-          statusBadge.innerText = "🤏 Tangan Mencubit: Tarik & Lepas untuk Menembak!";
-          statusBadge.style.borderColor = "#22c55e";
+          updateHandHintText("🤏 Tangan Mencubit: Lepas jari untuk menembak!", "#22c55e");
 
-          // Posisi tangan menggerakkan tarikan ketapel secara real-time
-          const normX = (indexTip.x - 0.5) * 2; // -1 s.d +1
+          const normX = (getX(indexTip.x) - 0.5) * 2;
           const normY = (indexTip.y - 0.5) * 2;
           pullVector.x = THREE.MathUtils.clamp(normX * 0.25, -0.25, 0.25);
           pullVector.y = THREE.MathUtils.clamp(-normY * 0.25, -0.25, 0.15);
-          pullVector.z = 0.22; // Karet ketapel tertarik ke belakang
+          pullVector.z = 0.22;
 
-          ammoMesh.position.set(pullVector.x, -0.1 + pullVector.y, -0.6 + pullVector.z);
+          ammoMesh.position.set(pullVector.x, -0.08 + pullVector.y, -0.6 + pullVector.z);
           updateRubberBands();
         } else {
-          // Jika sebelumnya mencubit lalu jari dibuka -> TEMBAK!
           if (isHandPinching) {
             isHandPinching = false;
             shootProjectile(false);
             pullVector.set(0, 0, 0);
-            ammoMesh.position.set(0, -0.1, -0.6);
+            ammoMesh.position.set(0, -0.08, -0.6);
             updateRubberBands();
           }
-          statusBadge.innerText = "✋ Tangan Terdeteksi: Cubit jari untuk menarik ketapel";
-          statusBadge.style.borderColor = "#38bdf8";
+          updateHandHintText("✋ Tangan Terdeteksi: Cubit jari untuk menembak", "#38bdf8");
         }
       } else {
         if (isHandPinching) {
           isHandPinching = false;
           pullVector.set(0, 0, 0);
-          ammoMesh.position.set(0, -0.1, -0.6);
+          ammoMesh.position.set(0, -0.08, -0.6);
           updateRubberBands();
         }
-        statusBadge.innerText = "📷 Arahkan tangan ke kamera untuk bermain langsung";
-        statusBadge.style.borderColor = "#64748b";
+        updateHandHintText("📷 Arahkan tangan ke kamera untuk bermain", "#64748b");
       }
     });
 
-    // Loop pengiriman frame video ke MediaPipe
     async function processVideoFrame() {
       if (isHandTrackingEnabled && videoElement.readyState >= 2) {
-        await hands.send({ image: videoElement });
+        await handsInstance.send({ image: videoElement });
       }
       requestAnimationFrame(processVideoFrame);
     }
     processVideoFrame();
   }
 
-  function drawHandIndicator(ctx, landmarks, ix, iy, tx, ty, isPinching) {
-    // Gambar garis tulang jari tipis futuristik
-    ctx.strokeStyle = isPinching ? "rgba(34, 197, 94, 0.75)" : "rgba(56, 189, 248, 0.55)";
-    ctx.lineWidth = 2;
-    const connections = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-    connections.forEach(([a, b]) => {
-      ctx.beginPath();
-      ctx.moveTo(landmarks[a].x * ctx.canvas.width, landmarks[a].y * ctx.canvas.height);
-      ctx.lineTo(landmarks[b].x * ctx.canvas.width, landmarks[b].y * ctx.canvas.height);
-      ctx.stroke();
-    });
+  function updateHandHintText(msg, borderColor) {
+    const badge = document.getElementById('hand-status-badge');
+    badge.innerText = msg;
+    badge.style.borderColor = borderColor;
+    document.getElementById('vr-hint-left').innerText = msg;
+    document.getElementById('vr-hint-right').innerText = msg;
+  }
 
-    // Lingkaran target di titik tengah cubitan (ibu jari & telunjuk)
-    const cx = (ix + tx) / 2;
-    const cy = (iy + ty) / 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, isPinching ? 22 : 14, 0, Math.PI * 2);
-    ctx.strokeStyle = isPinching ? "#22c55e" : "#38bdf8";
-    ctx.lineWidth = 3;
-    ctx.stroke();
+  function drawHandIndicator(ctx, landmarks, ix, iy, tx, ty, isPinching, isFrontCam) {
+    const connections = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+    const getX = (x) => isFrontCam ? (1 - x) : x;
+
+    const renderEyeSkeleton = (offsetX, scaleX) => {
+      ctx.strokeStyle = isPinching ? "rgba(34, 197, 94, 0.8)" : "rgba(56, 189, 248, 0.6)";
+      ctx.lineWidth = 2;
+      connections.forEach(([a, b]) => {
+        ctx.beginPath();
+        ctx.moveTo(offsetX + getX(landmarks[a].x) * scaleX, landmarks[a].y * ctx.canvas.height);
+        ctx.lineTo(offsetX + getX(landmarks[b].x) * scaleX, landmarks[b].y * ctx.canvas.height);
+        ctx.stroke();
+      });
+
+      const cx = offsetX + ((getX(landmarks[8].x) + getX(landmarks[4].x)) / 2) * scaleX;
+      const cy = ((iy + ty) / 2);
+      ctx.beginPath();
+      ctx.arc(cx, cy, isPinching ? 18 : 12, 0, Math.PI * 2);
+      ctx.strokeStyle = isPinching ? "#22c55e" : "#38bdf8";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    };
+
+    if (isVRMode) {
+      const halfW = ctx.canvas.width / 2;
+      renderEyeSkeleton(0, halfW);
+      renderEyeSkeleton(halfW, halfW);
+    } else {
+      renderEyeSkeleton(0, ctx.canvas.width);
+    }
   }
 
   function toggleHandTracking() {
@@ -553,15 +688,15 @@
       btn.innerText = "✋ Tangan: OFF";
       btn.style.background = "#475569";
       handCanvas.getContext('2d').clearRect(0, 0, handCanvas.width, handCanvas.height);
-      document.getElementById('hand-status-badge').innerText = "👆 Mode Sentuh Layar Aktif";
+      updateHandHintText("👆 Mode Sentuh Layar Aktif", "#64748b");
     }
   }
 
-  // --- 3. INTEGRASI GOOGLE SHEETS (BANK SOAL & LEADERBOARD) ---
+  // --- 3. INTEGRASI GOOGLE SHEETS ---
   async function fetchQuestionsFromSheet(level) {
     sheetQuestionsPool = [];
     usedQuestionIndices = [];
-    document.getElementById('question-display').innerText = "Mengambil Soal...";
+    syncQuestionDisplay(`LEVEL ${level}`, "Mengambil Soal...");
     
     if (!APPS_SCRIPT_URL.includes("script.google.com")) return;
     try {
@@ -660,6 +795,23 @@
     return div.innerHTML;
   }
 
+  function syncQuestionDisplay(levelText, questionText) {
+    document.getElementById('level-badge').innerText = levelText;
+    document.getElementById('question-display').innerText = questionText;
+
+    document.getElementById('vr-lvl-left').innerText = levelText;
+    document.getElementById('vr-q-left').innerText = questionText;
+
+    document.getElementById('vr-lvl-right').innerText = levelText;
+    document.getElementById('vr-q-right').innerText = questionText;
+  }
+
+  function syncScoreDisplay(newScore) {
+    document.getElementById('score').innerText = newScore;
+    document.getElementById('vr-score-left').innerText = newScore;
+    document.getElementById('vr-score-right').innerText = newScore;
+  }
+
   function nextQuestion() {
     const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
@@ -670,13 +822,11 @@
       usedQuestionIndices.push(idx);
       const item = sheetQuestionsPool[idx];
       currentAnswer = item.a;
-      document.getElementById('level-badge').innerText = `LEVEL ${currentLevel} • ${item.category}`;
-      document.getElementById('question-display').innerText = item.q;
+      syncQuestionDisplay(`LEVEL ${currentLevel} • ${item.category}`, item.q);
       spawnBalloons([item.a, ...item.d.slice(0, 3)]);
       return;
     }
 
-    // Fallback Generator Otomatis
     let qText = "", ansVal = 0, ansDisplay = "", distractors = [];
     if (currentLevel === 1) {
       const a = rand(2, 15), b = rand(1, 10);
@@ -699,12 +849,11 @@
     }
 
     currentAnswer = ansDisplay;
-    document.getElementById('level-badge').innerText = `LEVEL ${currentLevel}`;
-    document.getElementById('question-display').innerText = qText;
+    syncQuestionDisplay(`LEVEL ${currentLevel}`, qText);
     spawnBalloons([ansDisplay, ...distractors]);
   }
 
-  // --- 4. ENGINE 3D PBR & KETAPEL TAKTIS PROFESIONAL ---
+  // --- 4. ENGINE 3D PBR + WEBGL BARREL DISTORTION SHADER UNTUK LENSA VR BOX ---
   function setupThreeJS() {
     const canvas = document.getElementById('webgl-canvas');
     scene = new THREE.Scene();
@@ -723,6 +872,96 @@
 
     raycaster = new THREE.Raycaster();
 
+    // --- SETUP BARREL DISTORTION PIPELINE (KOREKSI LENSA CEMBUNG VR BOX) ---
+    const dpr = renderer.getPixelRatio();
+    vrRenderTarget = new THREE.WebGLRenderTarget(
+      window.innerWidth * dpr,
+      window.innerHeight * dpr,
+      { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat }
+    );
+
+    // Tekstur Video Kamera untuk dirender di dalam WebGL saat Mode VR agar ikut melengkung barel
+    const videoEl = document.getElementById('camera-feed');
+    videoTexture = new THREE.VideoTexture(videoEl);
+    videoTexture.minFilter = THREE.LinearFilter;
+    videoTexture.magFilter = THREE.LinearFilter;
+
+    vrBgScene = new THREE.Scene();
+    vrBgCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const bgPlaneGeo = new THREE.PlaneGeometry(2, 2);
+    const bgPlaneMat = new THREE.MeshBasicMaterial({ map: videoTexture, depthTest: false, depthWrite: false });
+    vrBgMesh = new THREE.Mesh(bgPlaneGeo, bgPlaneMat);
+    if (currentFacingMode === 'user') vrBgMesh.scale.x = -1;
+    vrBgScene.add(vrBgMesh);
+
+    // Shader Distorsi Barel untuk Lensa Mata Kiri (center 0.25) dan Mata Kanan (center 0.75)
+    postScene = new THREE.Scene();
+    postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+    const preset = lensPresets[lensPresetIndex];
+    barrelMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: vrRenderTarget.texture },
+        k1: { value: preset.k1 },
+        k2: { value: preset.k2 },
+        scale: { value: preset.scale },
+        aspect: { value: (window.innerWidth * 0.5) / window.innerHeight }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform float k1;
+        uniform float k2;
+        uniform float scale;
+        uniform float aspect;
+        varying vec2 vUv;
+
+        void main() {
+          // Tentukan apakah piksel berada di lensa kiri (0..0.5) atau lensa kanan (0.5..1.0)
+          bool isRightEye = vUv.x > 0.5;
+          vec2 lensCenter = vec2(isRightEye ? 0.75 : 0.25, 0.5);
+
+          // Koordinat relatif terhadap pusat masing-masing lensa (-1 s.d. +1)
+          vec2 rel = vec2((vUv.x - lensCenter.x) * 4.0, (vUv.y - lensCenter.y) * 2.0);
+          
+          // Koreksi rasio aspek agar lengkungan lensa bulat simetris
+          vec2 relAspect = vec2(rel.x * aspect, rel.y);
+          float r2 = dot(relAspect, relAspect);
+
+          // Rumus Brown-Conrady Barrel Distortion (kompensasi lensa cembung VR Box)
+          float distortionFactor = (1.0 + k1 * r2 + k2 * r2 * r2) * scale;
+          vec2 warpedRel = rel * distortionFactor;
+
+          // Kembalikan ke koordinat tekstur UV
+          vec2 warpedUv = vec2(
+            lensCenter.x + warpedRel.x * 0.25,
+            lensCenter.y + warpedRel.y * 0.5
+          );
+
+          // Batas viewport tiap mata (mencegah kebocoran gambar antara mata kiri & kanan)
+          float minX = isRightEye ? 0.502 : 0.0;
+          float maxX = isRightEye ? 1.0 : 0.498;
+
+          // Jika koordinat melengkung keluar dari batas lensa -> tampilkan hitam pekat (bingkai VR)
+          if (warpedUv.x < minX || warpedUv.x > maxX || warpedUv.y < 0.0 || warpedUv.y > 1.0) {
+            gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+          } else {
+            gl_FragColor = texture2D(tDiffuse, warpedUv);
+          }
+        }
+      `
+    });
+
+    const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), barrelMaterial);
+    postScene.add(postQuad);
+
+    // --- PENCAHAYAAN & KETAPEL ---
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.4);
     scene.add(hemiLight);
 
@@ -746,11 +985,18 @@
     canvas.addEventListener('mouseup', onPointerUp);
   }
 
-  // KETAPEL TAKTIS PROFESIONAL (CARBON FIBER + TITANIUM + HOLOGRAPHIC SIGHT + LASER)
+  function cycleLensDistortion() {
+    lensPresetIndex = (lensPresetIndex + 1) % lensPresets.length;
+    const p = lensPresets[lensPresetIndex];
+    barrelMaterial.uniforms.k1.value = p.k1;
+    barrelMaterial.uniforms.k2.value = p.k2;
+    barrelMaterial.uniforms.scale.value = p.scale;
+    document.getElementById('vr-lens-btn').innerText = `⚙️ Lensa: ${p.name}`;
+  }
+
   function buildTacticalSlingshot() {
     slingshotGroup = new THREE.Group();
 
-    // Material Carbon Fiber Gelap & Metalik Titanium
     const carbonMat = new THREE.MeshPhysicalMaterial({
       color: 0x0f172a, roughness: 0.25, metalness: 0.85, clearcoat: 0.9
     });
@@ -759,11 +1005,9 @@
     });
     const neonAccentMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
 
-    // 1. Grip Ergonomis Bawah
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, 0.24, 20), carbonMat);
     handle.position.set(0, -0.36, -0.6);
 
-    // Cincin Grip Titanium
     for (let i = 0; i < 3; i++) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.004, 8, 24), titaniumMat);
       ring.rotation.x = Math.PI / 2;
@@ -771,11 +1015,9 @@
       slingshotGroup.add(ring);
     }
 
-    // 2. Stabilizer & Crossbar Taktis
     const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.028, 0.035), carbonMat);
     crossbar.position.set(0, -0.24, -0.6);
 
-    // 3. Lengan Cabang Ganda (Twin Tactical Arms Kiri & Kanan)
     const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.18, 0.028), titaniumMat);
     leftArm.position.set(-0.125, -0.15, -0.6);
     leftArm.rotation.z = 0.22;
@@ -784,7 +1026,6 @@
     rightArm.position.set(0.125, -0.15, -0.6);
     rightArm.rotation.z = -0.22;
 
-    // Ujung Roller Pengunci Karet (Pulley Tips)
     const leftTipRoller = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.035, 16), neonAccentMat);
     leftTipRoller.rotation.z = Math.PI / 2;
     leftTipRoller.position.set(-0.145, -0.065, -0.6);
@@ -793,17 +1034,14 @@
     rightTipRoller.rotation.z = Math.PI / 2;
     rightTipRoller.position.set(0.145, -0.065, -0.6);
 
-    // 4. Holographic Reflex Sight (Alat Bidik Optik di Tengah Atas Crossbar)
     const sightFrame = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.004, 12, 32), titaniumMat);
     sightFrame.position.set(0, -0.18, -0.6);
 
-    // Tanda (+) Holografis 3D di dalam lensa ketapel
     const sightCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.003, 0.002), neonAccentMat);
     sightCrossH.position.set(0, -0.18, -0.6);
     const sightCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.045, 0.002), neonAccentMat);
     sightCrossV.position.set(0, -0.18, -0.6);
 
-    // 5. Karet Energi Plasma & Peluru Inti
     const bandMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9 });
     rubberBandLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.18, 8), bandMat);
     rubberBandRight = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.18, 8), bandMat);
@@ -815,7 +1053,6 @@
     ammoMesh = new THREE.Mesh(new THREE.SphereGeometry(0.042, 24, 24), ammoMat);
     ammoMesh.position.set(0, -0.08, -0.6);
 
-    // 6. Sinar Laser Bidik (Tactical Laser Sight)
     const laserGeo = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(0, -0.24, -0.62),
       new THREE.Vector3(0, 0, -8.0)
@@ -989,7 +1226,7 @@
     projectiles.push({ mesh: bullet, velocity: direction.multiplyScalar(20), life: 0 });
   }
 
-  // --- LOOP ANIMASI & DETEKSI BIDIKAN TERKUNCI (TARGET LOCK) ---
+  // --- LOOP ANIMASI & RENDERING (NORMAL VS VR BARREL DISTORTION) ---
   const clock = new THREE.Clock();
 
   function animate() {
@@ -1004,20 +1241,19 @@
       b.group.lookAt(camera.position);
     });
 
-    // Raycasting dari tengah pandangan kamera untuk mengecek apakah tanda (+) membidik balon
     raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
     const targetMeshes = balloons.map(b => b.mesh);
     const intersects = raycaster.intersectObjects(targetMeshes);
     
     const chNormal = document.getElementById('crosshair-normal');
-    const chVrL = document.getElementById('crosshair-vr-left');
-    const chVrR = document.getElementById('crosshair-vr-right');
+    const chVrL = document.getElementById('vr-ch-left');
+    const chVrR = document.getElementById('vr-ch-right');
 
     if (intersects.length > 0) {
       chNormal.classList.add('locked');
       chVrL.classList.add('locked');
       chVrR.classList.add('locked');
-      laserLine.material.color.setHex(0x22c55e); // Laser berubah hijau saat target terkunci
+      laserLine.material.color.setHex(0x22c55e);
     } else {
       chNormal.classList.remove('locked');
       chVrL.classList.remove('locked');
@@ -1025,7 +1261,6 @@
       laserLine.material.color.setHex(0xef4444);
     }
 
-    // Update Proyektil
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
       p.life += delta;
@@ -1048,7 +1283,6 @@
       }
     }
 
-    // Update Partikel Ledakan
     for (let i = particles.length - 1; i >= 0; i--) {
       const pt = particles[i];
       pt.life += delta;
@@ -1060,8 +1294,43 @@
       }
     }
 
-    if (isVRMode) stereoEffect.render(scene, camera);
-    else renderer.render(scene, camera);
+    if (isVRMode) {
+      // 1. Render Kamera + Objek 3D Stereo ke RenderTarget
+      renderer.setRenderTarget(vrRenderTarget);
+      renderer.autoClear = false;
+      renderer.clear();
+
+      // Gambar video kamera di setengah kiri & setengah kanan RenderTarget
+      const w = vrRenderTarget.width;
+      const h = vrRenderTarget.height;
+      renderer.setScissorTest(true);
+
+      // Latar Kamera Mata Kiri
+      renderer.setViewport(0, 0, w / 2, h);
+      renderer.setScissor(0, 0, w / 2, h);
+      renderer.render(vrBgScene, vrBgCamera);
+
+      // Latar Kamera Mata Kanan
+      renderer.setViewport(w / 2, 0, w / 2, h);
+      renderer.setScissor(w / 2, 0, w / 2, h);
+      renderer.render(vrBgScene, vrBgCamera);
+
+      renderer.setScissorTest(false);
+      renderer.clearDepth();
+
+      // Render Objek 3D (Balon, Ketapel, Laser) secara Stereo di atas kamera
+      stereoEffect.render(scene, camera);
+
+      // 2. Terapkan Shader Distorsi Barel (Cekung/Cembung Optik Lensa) ke Layar Utama
+      renderer.setRenderTarget(null);
+      renderer.autoClear = true;
+      renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+      renderer.render(postScene, postCamera);
+    } else {
+      renderer.setRenderTarget(null);
+      renderer.autoClear = true;
+      renderer.render(scene, camera);
+    }
   }
 
   function handleBalloonHit(balloonObj, index) {
@@ -1073,7 +1342,7 @@
       playSound('win');
       const bonus = currentLevel * 10;
       score += bonus;
-      document.getElementById('score').innerText = score;
+      syncScoreDisplay(score);
       showToast(`BENAR! +${bonus} 🎉`, "#10b981");
       setTimeout(nextQuestion, 950);
     } else {
@@ -1083,15 +1352,23 @@
   }
 
   function showToast(msg, color) {
-    const toast = document.getElementById('feedback-toast');
-    toast.innerText = msg;
-    toast.style.backgroundColor = color;
-    toast.style.color = "#fff";
-    toast.style.opacity = 1;
-    setTimeout(() => { toast.style.opacity = 0; }, 900);
+    const elements = [
+      document.getElementById('feedback-toast'),
+      document.getElementById('vr-toast-left'),
+      document.getElementById('vr-toast-right')
+    ];
+    elements.forEach(el => {
+      el.innerText = msg;
+      el.style.backgroundColor = color;
+      el.style.color = "#fff";
+      el.style.opacity = 1;
+    });
+    setTimeout(() => {
+      elements.forEach(el => { el.style.opacity = 0; });
+    }, 900);
   }
 
-  // --- KONTROL UI & MODE VR BOX DENGAN BINGKAI HITAM ---
+  // --- KONTROL UI & MODE VR BOX ---
   function toggleFullScreen() {
     if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
     else document.exitFullscreen();
@@ -1099,25 +1376,19 @@
 
   function toggleVRMode() {
     isVRMode = !isVRMode;
-    const btn = document.getElementById('btn-vr-toggle');
-    const vrMask = document.getElementById('vr-goggles-mask');
-    const chNormal = document.getElementById('crosshair-normal');
-    const chVrL = document.getElementById('crosshair-vr-left');
-    const chVrR = document.getElementById('crosshair-vr-right');
+    const normalHud = document.getElementById('normal-hud');
+    const vrLayer = document.getElementById('vr-layer');
+    const camFeed = document.getElementById('camera-feed');
     
     if (isVRMode) {
-      btn.innerText = "📱 Normal";
-      vrMask.style.display = 'block';
-      chNormal.style.display = 'none';
-      chVrL.style.display = 'block';
-      chVrR.style.display = 'block';
+      normalHud.style.display = 'none';
+      vrLayer.style.display = 'block';
+      camFeed.style.opacity = '0'; // Video kini dirender lewat WebGL Shader agar ikut melengkung barel
       if (!document.fullscreenElement) toggleFullScreen();
     } else {
-      btn.innerText = "🥽 VR Box";
-      vrMask.style.display = 'none';
-      chNormal.style.display = 'block';
-      chVrL.style.display = 'none';
-      chVrR.style.display = 'none';
+      normalHud.style.display = 'flex';
+      vrLayer.style.display = 'none';
+      camFeed.style.opacity = '1';
       renderer.setSize(window.innerWidth, window.innerHeight);
     }
   }
@@ -1146,6 +1417,10 @@
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
     stereoEffect.setSize(window.innerWidth, window.innerHeight);
+
+    const dpr = renderer.getPixelRatio();
+    vrRenderTarget.setSize(window.innerWidth * dpr, window.innerHeight * dpr);
+    barrelMaterial.uniforms.aspect.value = (window.innerWidth * 0.5) / window.innerHeight;
   }
 </script>
 </body>
