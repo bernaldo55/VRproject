@@ -81,7 +81,6 @@
     .icon-btn.vr-accent { background: rgba(124, 58, 237, 0.45); border-color: rgba(167, 139, 250, 0.65); color: #ddd6fe; }
     .icon-btn.rank-accent { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); }
 
-    /* Pill Level Minimalis Transparan */
     .level-pill-select {
       height: 36px; padding: 0 10px; border-radius: 999px;
       background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
@@ -89,7 +88,7 @@
     }
     .level-pill-select option { background: #0f172a; color: #fff; }
 
-    /* Crosshair Normal */
+    /* Crosshair Normal (Tepat di 50% X, 50% Y) */
     .tactical-crosshair {
       position: fixed; top: 50%; left: 50%; width: 50px; height: 50px;
       transform: translate(-50%, -50%); z-index: 5; pointer-events: none;
@@ -101,13 +100,12 @@
     }
 
     /* =====================================================================
-       MODE VR BOX / CARDBOARD (TOMBOL LENSA TRANSPARAN DI BINGKAI HITAM)
+       MODE VR BOX / CARDBOARD (TANDA BIDIK TERKUNCI PRESISI DI PUSAT LENSA)
        ===================================================================== */
     #vr-layer {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       z-index: 8; pointer-events: none; display: none;
     }
-    /* Tombol Pojok di Bingkai Hitam VR: Transparan & Minimalis */
     .vr-frame-icon-btn {
       position: fixed; top: 12px; z-index: 10; pointer-events: auto;
       background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.18);
@@ -117,8 +115,6 @@
     }
     .vr-frame-icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.18); }
     #vr-exit-btn { left: 12px; width: 34px; padding: 0; font-size: 15px; }
-    
-    /* Tombol Lensa berada tepat di sudut bingkai hitam kanan atas */
     #vr-lens-btn { right: 12px; padding: 0 9px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; }
     #vr-lens-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
 
@@ -127,14 +123,28 @@
       width: 2px; height: 34%; background: rgba(255,255,255,0.35); z-index: 9;
     }
 
-    /* HUD Duplikat Mata Kiri & Kanan */
+    /* TANDA BIDIK (+) VR DIKUNCI PRESISI KE PUSAT OPTIK MASING-MASING LENSA (25% & 75%) */
+    .vr-mini-crosshair {
+      position: fixed; top: 50%; width: 34px; height: 34px;
+      transform: translate(-50%, -50%); z-index: 10; pointer-events: none;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    #vr-ch-left { left: 25%; }
+    #vr-ch-right { left: 75%; }
+    .vr-mini-crosshair.locked {
+      transform: translate(-50%, -50%) scale(1.25);
+      filter: drop-shadow(0 0 8px #22c55e);
+    }
+
+    /* HUD Kartu Soal & Petunjuk Mata Kiri & Kanan (Terkunci simetris di 25% dan 75%) */
     .vr-eye-hud {
-      position: fixed; top: 16%; width: 32%; height: 68%;
+      position: fixed; top: 14%; width: 32%; height: 72%;
+      transform: translateX(-50%);
       display: flex; flex-direction: column; justify-content: space-between; align-items: center;
       z-index: 9; pointer-events: none; text-align: center;
     }
-    #vr-hud-left { left: 9%; }
-    #vr-hud-right { right: 9%; }
+    #vr-hud-left { left: 25%; }
+    #vr-hud-right { left: 75%; }
 
     .vr-mini-card {
       background: rgba(15, 23, 42, 0.8); border: 1.5px solid rgba(56, 189, 248, 0.75);
@@ -150,12 +160,6 @@
     .vr-mini-hint {
       background: rgba(0, 0, 0, 0.6); color: #cbd5e1; font-size: 8.5px;
       padding: 3px 8px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-    .vr-mini-crosshair {
-      width: 34px; height: 34px; transition: transform 0.15s ease;
-    }
-    .vr-mini-crosshair.locked {
-      transform: scale(1.25); filter: drop-shadow(0 0 8px #22c55e);
     }
 
     /* Layar Awal */
@@ -216,9 +220,12 @@
       box-shadow: 0 10px 30px rgba(0,0,0,0.6); text-align: center;
     }
     .vr-toast {
+      position: fixed; top: 36%; transform: translate(-50%, -50%);
       font-size: 13px; font-weight: 900; padding: 5px 10px; border-radius: 10px;
-      opacity: 0; transition: opacity 0.25s; color: #fff;
+      opacity: 0; transition: opacity 0.25s; color: #fff; z-index: 11;
     }
+    #vr-toast-left { left: 25%; }
+    #vr-toast-right { left: 75%; }
   </style>
 
   <!-- Three.js & Addons -->
@@ -300,7 +307,7 @@
   <canvas id="hand-canvas"></canvas>
 
   <!-- =====================================================================
-       HUD MODE NORMAL (DOCK BAWAH MINIMALIS TRANSPARAN BERBASIS IKON)
+       HUD MODE NORMAL
        ===================================================================== -->
   <div id="normal-hud">
     <div style="display:flex; flex-direction:column; width:100%;">
@@ -314,7 +321,6 @@
       <div id="hand-status-badge">✋ Hand Tracking: Menyiapkan AI Kamera...</div>
     </div>
 
-    <!-- Tanda Bidik (+) Mode Normal -->
     <div id="crosshair-normal" class="tactical-crosshair">
       <svg viewBox="0 0 100 100" width="100%" height="100%">
         <circle cx="50" cy="50" r="36" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="18 10" opacity="0.85"/>
@@ -328,9 +334,8 @@
 
     <div id="feedback-toast"></div>
 
-    <!-- DOCK MENU BAWAH MINIMALIS TRANSPARAN DENGAN IKON -->
+    <!-- DOCK MENU BAWAH MINIMALIS TRANSPARAN -->
     <div class="controls-dock">
-      <!-- Pilih Level -->
       <select id="ingame-level" class="level-pill-select" onchange="changeLevel(this.value)" title="Pilih Level">
         <option value="1">Lv 1</option>
         <option value="2">Lv 2</option>
@@ -340,7 +345,6 @@
         <option value="6">Lv 6</option>
       </select>
 
-      <!-- Ganti Kamera Depan / Belakang -->
       <button class="icon-btn" id="btn-cam-switch" onclick="switchCamera()" title="Ganti Kamera Depan/Belakang">
         <svg viewBox="0 0 24 24">
           <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
@@ -348,7 +352,6 @@
         </svg>
       </button>
 
-      <!-- Toggle Hand Tracking -->
       <button class="icon-btn active-hand" id="btn-hand-toggle" onclick="toggleHandTracking()" title="Kontrol Tangan On/Off">
         <svg viewBox="0 0 24 24">
           <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/>
@@ -358,14 +361,12 @@
         </svg>
       </button>
 
-      <!-- Fullscreen -->
       <button class="icon-btn" onclick="toggleFullScreen()" title="Layar Penuh">
         <svg viewBox="0 0 24 24">
           <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
         </svg>
       </button>
 
-      <!-- Mode VR Box -->
       <button class="icon-btn vr-accent" onclick="toggleVRMode()" title="Mode VR Box / Cardboard">
         <svg viewBox="0 0 24 24">
           <rect x="2" y="7" width="20" height="10" rx="2"/>
@@ -375,7 +376,6 @@
         </svg>
       </button>
 
-      <!-- Reset Posisi Balon -->
       <button class="icon-btn" onclick="recenterBalloons()" title="Reset Posisi Balon">
         <svg viewBox="0 0 24 24">
           <polyline points="23 4 23 10 17 10"/>
@@ -383,7 +383,6 @@
         </svg>
       </button>
 
-      <!-- Simpan Skor ke Google Sheets -->
       <button class="icon-btn" id="btn-save" onclick="saveScoreToSheet()" title="Simpan Skor">
         <svg viewBox="0 0 24 24">
           <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
@@ -392,7 +391,6 @@
         </svg>
       </button>
 
-      <!-- Papan Peringkat -->
       <button class="icon-btn rank-accent" onclick="openLeaderboard()" title="Papan Peringkat">
         <svg viewBox="0 0 24 24">
           <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
@@ -407,13 +405,11 @@
   </div>
 
   <!-- =====================================================================
-       HUD MODE VR BOX (BERSIH: TANPA TOMBOL KAMERA, TOMBOL LENSA DI BINGKAI HITAM)
+       HUD MODE VR BOX (TANDA BIDIK + TERKUNCI PRESISI DI 25% & 75% TENGAH)
        ===================================================================== -->
   <div id="vr-layer">
-    <!-- Tombol Keluar VR (Pojok Bingkai Hitam Kiri Atas) -->
     <button id="vr-exit-btn" class="vr-frame-icon-btn" onclick="toggleVRMode()" title="Keluar VR">✕</button>
     
-    <!-- Tombol Kalibrasi Lensa Ringkas & Transparan di Bingkai Hitam Kanan Atas -->
     <button id="vr-lens-btn" class="vr-frame-icon-btn" onclick="cycleLensDistortion()" title="Kalibrasi Lensa VR">
       <svg viewBox="0 0 24 24">
         <circle cx="8" cy="12" r="4"/>
@@ -425,7 +421,34 @@
     
     <div id="vr-center-divider"></div>
 
-    <!-- HUD MATA KIRI -->
+    <!-- Tanda Bidik (+) Terpisah & Dikunci Presisi ke Pusat Lensa Kiri (25%, 50%) -->
+    <div id="vr-ch-left" class="vr-mini-crosshair">
+      <svg viewBox="0 0 100 100" width="100%" height="100%">
+        <circle cx="50" cy="50" r="34" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="16 10"/>
+        <circle cx="50" cy="50" r="5" fill="#ef4444"/>
+        <line x1="50" y1="10" x2="50" y2="32" stroke="#22c55e" stroke-width="4"/>
+        <line x1="50" y1="68" x2="50" y2="90" stroke="#22c55e" stroke-width="4"/>
+        <line x1="10" y1="50" x2="32" y2="50" stroke="#22c55e" stroke-width="4"/>
+        <line x1="68" y1="50" x2="90" y2="50" stroke="#22c55e" stroke-width="4"/>
+      </svg>
+    </div>
+
+    <!-- Tanda Bidik (+) Terpisah & Dikunci Presisi ke Pusat Lensa Kanan (75%, 50%) -->
+    <div id="vr-ch-right" class="vr-mini-crosshair">
+      <svg viewBox="0 0 100 100" width="100%" height="100%">
+        <circle cx="50" cy="50" r="34" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="16 10"/>
+        <circle cx="50" cy="50" r="5" fill="#ef4444"/>
+        <line x1="50" y1="10" x2="50" y2="32" stroke="#22c55e" stroke-width="4"/>
+        <line x1="50" y1="68" x2="50" y2="90" stroke="#22c55e" stroke-width="4"/>
+        <line x1="10" y1="50" x2="32" y2="50" stroke="#22c55e" stroke-width="4"/>
+        <line x1="68" y1="50" x2="90" y2="50" stroke="#22c55e" stroke-width="4"/>
+      </svg>
+    </div>
+
+    <div id="vr-toast-left" class="vr-toast">BENAR!</div>
+    <div id="vr-toast-right" class="vr-toast">BENAR!</div>
+
+    <!-- HUD Mata Kiri -->
     <div id="vr-hud-left" class="vr-eye-hud">
       <div class="vr-mini-card">
         <div class="vr-mini-meta">
@@ -434,24 +457,10 @@
         </div>
         <div class="vr-mini-question" id="vr-q-left">15 - 6 = ?</div>
       </div>
-
-      <div id="vr-toast-left" class="vr-toast">BENAR!</div>
-
-      <div id="vr-ch-left" class="vr-mini-crosshair">
-        <svg viewBox="0 0 100 100" width="100%" height="100%">
-          <circle cx="50" cy="50" r="34" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="16 10"/>
-          <circle cx="50" cy="50" r="5" fill="#ef4444"/>
-          <line x1="50" y1="10" x2="50" y2="32" stroke="#22c55e" stroke-width="4"/>
-          <line x1="50" y1="68" x2="50" y2="90" stroke="#22c55e" stroke-width="4"/>
-          <line x1="10" y1="50" x2="32" y2="50" stroke="#22c55e" stroke-width="4"/>
-          <line x1="68" y1="50" x2="90" y2="50" stroke="#22c55e" stroke-width="4"/>
-        </svg>
-      </div>
-
       <div class="vr-mini-hint" id="vr-hint-left">🤏 Cubit jari di depan kamera untuk menembak</div>
     </div>
 
-    <!-- HUD MATA KANAN (Duplikat Identik) -->
+    <!-- HUD Mata Kanan -->
     <div id="vr-hud-right" class="vr-eye-hud">
       <div class="vr-mini-card">
         <div class="vr-mini-meta">
@@ -460,20 +469,6 @@
         </div>
         <div class="vr-mini-question" id="vr-q-right">15 - 6 = ?</div>
       </div>
-
-      <div id="vr-toast-right" class="vr-toast">BENAR!</div>
-
-      <div id="vr-ch-right" class="vr-mini-crosshair">
-        <svg viewBox="0 0 100 100" width="100%" height="100%">
-          <circle cx="50" cy="50" r="34" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="16 10"/>
-          <circle cx="50" cy="50" r="5" fill="#ef4444"/>
-          <line x1="50" y1="10" x2="50" y2="32" stroke="#22c55e" stroke-width="4"/>
-          <line x1="50" y1="68" x2="50" y2="90" stroke="#22c55e" stroke-width="4"/>
-          <line x1="10" y1="50" x2="32" y2="50" stroke="#22c55e" stroke-width="4"/>
-          <line x1="68" y1="50" x2="90" y2="50" stroke="#22c55e" stroke-width="4"/>
-        </svg>
-      </div>
-
       <div class="vr-mini-hint" id="vr-hint-right">🤏 Cubit jari di depan kamera untuk menembak</div>
     </div>
   </div>
@@ -484,7 +479,6 @@
   // =========================================================================
   const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxkfGeqcHymiR8rX0STjKbSBLupvdi-u8FUgSol4TFnDGGY1mEaWCGq8IASwedRTAt1/exec";
 
-  // --- VARIABEL GLOBAL ---
   let scene, camera, renderer, stereoEffect, controls, raycaster;
   let vrRenderTarget, postScene, postCamera, barrelMaterial;
   let videoTexture, vrBgScene, vrBgCamera, vrBgMesh;
@@ -519,7 +513,7 @@
   let pullVector = new THREE.Vector3(0, 0, 0);
   let audioCtx = null;
 
-  // --- EFEK SUARA (WEB AUDIO API) ---
+  // --- EFEK SUARA ---
   function playSound(type) {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -660,15 +654,13 @@
         const thumbTip = landmarks[4];
         const indexTip = landmarks[8];
 
-        const ix = getX(indexTip.x) * handCanvas.width;
         const iy = indexTip.y * handCanvas.height;
-        const tx = getX(thumbTip.x) * handCanvas.width;
         const ty = thumbTip.y * handCanvas.height;
 
         const pinchDist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
         const currentlyPinching = pinchDist < 0.065;
 
-        drawHandIndicator(ctx, landmarks, ix, iy, tx, ty, currentlyPinching, isFrontCam);
+        drawHandIndicator(ctx, landmarks, iy, ty, currentlyPinching, isFrontCam);
 
         if (currentlyPinching) {
           if (!isHandPinching) {
@@ -683,14 +675,14 @@
           pullVector.y = THREE.MathUtils.clamp(-normY * 0.25, -0.25, 0.15);
           pullVector.z = 0.22;
 
-          ammoMesh.position.set(pullVector.x, -0.08 + pullVector.y, -0.6 + pullVector.z);
+          ammoMesh.position.set(pullVector.x, -0.08 + pullVector.y, -0.85 + pullVector.z);
           updateRubberBands();
         } else {
           if (isHandPinching) {
             isHandPinching = false;
-            shootProjectile(false);
+            shootProjectile(true); // Tembak presisi ke titik tengah bidikan (+)
             pullVector.set(0, 0, 0);
-            ammoMesh.position.set(0, -0.08, -0.6);
+            ammoMesh.position.set(0, -0.08, -0.85);
             updateRubberBands();
           }
           updateHandHintText("✋ Tangan Terdeteksi: Cubit jari untuk menembak", "#38bdf8");
@@ -699,7 +691,7 @@
         if (isHandPinching) {
           isHandPinching = false;
           pullVector.set(0, 0, 0);
-          ammoMesh.position.set(0, -0.08, -0.6);
+          ammoMesh.position.set(0, -0.08, -0.85);
           updateRubberBands();
         }
         updateHandHintText("📷 Arahkan tangan ke kamera untuk bermain", "#64748b");
@@ -723,7 +715,7 @@
     document.getElementById('vr-hint-right').innerText = msg;
   }
 
-  function drawHandIndicator(ctx, landmarks, ix, iy, tx, ty, isPinching, isFrontCam) {
+  function drawHandIndicator(ctx, landmarks, iy, ty, isPinching, isFrontCam) {
     const connections = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
     const getX = (x) => isFrontCam ? (1 - x) : x;
 
@@ -965,7 +957,10 @@
     vrBgScene = new THREE.Scene();
     vrBgCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const bgPlaneGeo = new THREE.PlaneGeometry(2, 2);
-    const bgPlaneMat = new THREE.MeshBasicMaterial({ map: videoTexture, depthTest: false, depthWrite: false });
+    // DoubleSide wajib agar saat scale.x = -1 (Kamera Depan), video tidak hilang karena backface culling
+    const bgPlaneMat = new THREE.MeshBasicMaterial({
+      map: videoTexture, depthTest: false, depthWrite: false, side: THREE.DoubleSide
+    });
     vrBgMesh = new THREE.Mesh(bgPlaneGeo, bgPlaneMat);
     if (currentFacingMode === 'user') vrBgMesh.scale.x = -1;
     vrBgScene.add(vrBgMesh);
@@ -1072,42 +1067,45 @@
     });
     const neonAccentMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
 
+    // Posisi ketapel disesuaikan ke z = -0.85 agar nyaman dilihat stereoskopik di VR Box
+    const zBase = -0.85;
+
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, 0.24, 20), carbonMat);
-    handle.position.set(0, -0.36, -0.6);
+    handle.position.set(0, -0.36, zBase);
 
     for (let i = 0; i < 3; i++) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.004, 8, 24), titaniumMat);
       ring.rotation.x = Math.PI / 2;
-      ring.position.set(0, -0.29 - (i * 0.05), -0.6);
+      ring.position.set(0, -0.29 - (i * 0.05), zBase);
       slingshotGroup.add(ring);
     }
 
     const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.028, 0.035), carbonMat);
-    crossbar.position.set(0, -0.24, -0.6);
+    crossbar.position.set(0, -0.24, zBase);
 
     const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.18, 0.028), titaniumMat);
-    leftArm.position.set(-0.125, -0.15, -0.6);
+    leftArm.position.set(-0.125, -0.15, zBase);
     leftArm.rotation.z = 0.22;
 
     const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.18, 0.028), titaniumMat);
-    rightArm.position.set(0.125, -0.15, -0.6);
+    rightArm.position.set(0.125, -0.15, zBase);
     rightArm.rotation.z = -0.22;
 
     const leftTipRoller = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.035, 16), neonAccentMat);
     leftTipRoller.rotation.z = Math.PI / 2;
-    leftTipRoller.position.set(-0.145, -0.065, -0.6);
+    leftTipRoller.position.set(-0.145, -0.065, zBase);
 
     const rightTipRoller = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.035, 16), neonAccentMat);
     rightTipRoller.rotation.z = Math.PI / 2;
-    rightTipRoller.position.set(0.145, -0.065, -0.6);
+    rightTipRoller.position.set(0.145, -0.065, zBase);
 
     const sightFrame = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.004, 12, 32), titaniumMat);
-    sightFrame.position.set(0, -0.18, -0.6);
+    sightFrame.position.set(0, -0.18, zBase);
 
     const sightCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.003, 0.002), neonAccentMat);
-    sightCrossH.position.set(0, -0.18, -0.6);
+    sightCrossH.position.set(0, -0.18, zBase);
     const sightCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.045, 0.002), neonAccentMat);
-    sightCrossV.position.set(0, -0.18, -0.6);
+    sightCrossV.position.set(0, -0.18, zBase);
 
     const bandMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9 });
     rubberBandLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.18, 8), bandMat);
@@ -1118,10 +1116,10 @@
       roughness: 0.05, metalness: 0.3, clearcoat: 1.0
     });
     ammoMesh = new THREE.Mesh(new THREE.SphereGeometry(0.042, 24, 24), ammoMat);
-    ammoMesh.position.set(0, -0.08, -0.6);
+    ammoMesh.position.set(0, -0.08, zBase);
 
     const laserGeo = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(0, -0.24, -0.62),
+      new THREE.Vector3(0, -0.24, zBase - 0.02),
       new THREE.Vector3(0, 0, -8.0)
     ]);
     const laserMat = new THREE.LineBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.65 });
@@ -1137,8 +1135,8 @@
   }
 
   function updateRubberBands() {
-    const leftTip = new THREE.Vector3(-0.145, -0.065, -0.6);
-    const rightTip = new THREE.Vector3(0.145, -0.065, -0.6);
+    const leftTip = new THREE.Vector3(-0.145, -0.065, -0.85);
+    const rightTip = new THREE.Vector3(0.145, -0.065, -0.85);
     const ammoPos = ammoMesh.position;
     positionCylinderBetween(rubberBandLeft, leftTip, ammoPos);
     positionCylinderBetween(rubberBandRight, rightTip, ammoPos);
@@ -1258,7 +1256,7 @@
     pullVector.y = THREE.MathUtils.clamp(-dy * 0.5, -0.25, 0.15);
     pullVector.z = THREE.MathUtils.clamp(Math.abs(dy) * 0.4, 0, 0.3);
 
-    ammoMesh.position.set(pullVector.x, -0.08 + pullVector.y, -0.6 + pullVector.z);
+    ammoMesh.position.set(pullVector.x, -0.08 + pullVector.y, -0.85 + pullVector.z);
     updateRubberBands();
   }
 
@@ -1267,7 +1265,7 @@
     isDragging = false;
     shootProjectile(pullVector.length() < 0.03);
     pullVector.set(0, 0, 0);
-    ammoMesh.position.set(0, -0.08, -0.6);
+    ammoMesh.position.set(0, -0.08, -0.85);
     updateRubberBands();
   }
 
@@ -1278,19 +1276,20 @@
     });
     const bullet = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), bulletMat);
 
-    const startPos = new THREE.Vector3(0, -0.08, -0.6);
+    // Mulut tembak dimulai tepat sejajar sumbu pandangan agar akurat menuju tanda bidik (+)
+    const startPos = new THREE.Vector3(0, -0.05, -0.85);
     startPos.applyMatrix4(camera.matrixWorld);
     bullet.position.copy(startPos);
 
-    const direction = new THREE.Vector3(0, 0, -1);
+    const direction = new THREE.Vector3(0, 0.025, -1);
     if (!isStraightTap) {
       direction.x = -pullVector.x * 1.4;
-      direction.y = -pullVector.y * 1.4 + 0.06;
+      direction.y = -pullVector.y * 1.4 + 0.05;
     }
     direction.applyQuaternion(camera.quaternion).normalize();
 
     scene.add(bullet);
-    projectiles.push({ mesh: bullet, velocity: direction.multiplyScalar(20), life: 0 });
+    projectiles.push({ mesh: bullet, velocity: direction.multiplyScalar(22), life: 0 });
   }
 
   // --- LOOP ANIMASI & RENDERING ---
@@ -1331,13 +1330,13 @@
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
       p.life += delta;
-      p.velocity.y -= 2.8 * delta;
+      p.velocity.y -= 2.2 * delta;
       p.mesh.position.addScaledVector(p.velocity, delta);
 
       let hit = false;
       for (let j = balloons.length - 1; j >= 0; j--) {
         const b = balloons[j];
-        if (p.mesh.position.distanceTo(b.group.position) < 0.78) {
+        if (p.mesh.position.distanceTo(b.group.position) < 0.82) {
           hit = true;
           handleBalloonHit(b, j);
           break;
