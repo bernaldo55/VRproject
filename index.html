@@ -101,7 +101,7 @@
     }
     .level-pill-select option { background: #0f172a; color: #fff; }
 
-    /* Tanda Bidikan (+) Dinamis Mengikuti Pergerakan Ketapel & Arah Peluru */
+    /* Tanda Bidikan (+) Sejajar Sempurna dengan Ketapel & Arah Peluru */
     .tactical-crosshair {
       position: fixed; top: 50%; left: 50%; width: 52px; height: 52px;
       transform: translate(-50%, -50%); z-index: 5; pointer-events: none;
@@ -279,13 +279,13 @@
   <!-- Layar Awal -->
   <div id="start-screen">
     <h1>🎯 MathSlingshot 3D Pro</h1>
-    <p>Pilih mode permainan: <b>Non-VR 360 (Alam 3D Statis)</b> dengan sensor tangan presisi seperti kursor mouse, atau <b>VR 360</b> untuk kacamata VR Box!</p>
+    <p>Pilih mode permainan: <b>Non-VR 360 (Alam 3D Statis)</b> dengan sudut ketapel dan tanda bidikan sejajar sempurna, atau <b>VR 360</b> untuk kacamata VR Box!</p>
     
     <!-- Kartu Pilihan Mode Permainan -->
     <div class="mode-cards">
       <div class="mode-card selected" id="card-non-vr360" onclick="selectStartGameMode('non-vr360')">
         <div class="mode-card-title">🏞️ Non-VR 360 (Statis)</div>
-        <div class="mode-card-desc">1 sudut kamera tetap dengan latar alam rawa, rumput hijau & awan 3D. Geser tangan sedikit saja seperti mouse!</div>
+        <div class="mode-card-desc">1 sudut kamera tetap dengan latar alam rawa, rumput hijau & awan 3D. Sudut ketapel & bidikan sejajar lurus!</div>
       </div>
       <div class="mode-card" id="card-vr360" onclick="selectStartGameMode('vr360')">
         <div class="mode-card-title">🥽 VR 360 (AR Box)</div>
@@ -371,7 +371,7 @@
       </div>
     </div>
 
-    <!-- Tanda Bidikan (+) yang Mengikuti Ketapel & Arah Peluru -->
+    <!-- Tanda Bidikan (+) Sejajar Lurus dengan Ketapel & Arah Peluru -->
     <div id="crosshair-normal" class="tactical-crosshair">
       <svg viewBox="0 0 100 100" width="100%" height="100%">
         <circle cx="50" cy="50" r="36" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="18 10" opacity="0.9"/>
@@ -416,7 +416,6 @@
         </svg>
       </button>
 
-      <!-- Tombol Kalibrasi Titik Tengah Tangan (Agar tangan nyaman di posisi mana saja) -->
       <button class="icon-btn" onclick="recalibrateHandCenter()" title="Kalibrasi Titik Tengah Tangan">
         <svg viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="3"/>
@@ -460,7 +459,7 @@
           <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
           <path d="M4 22h16"/>
           <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
-          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+          <path d="M14 14.66V17c0 .55-.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
           <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
         </svg>
       </button>
@@ -581,7 +580,6 @@
   let handsInstance = null;
 
   // KALIBRASI SENSITIVITAS SENSOR TANGAN SEPERTI MOUSE (NON-VR 360)
-  // Titik netral tangan di kamera (0.5, 0.55) -> dapat dikalibrasi ulang kapan saja
   let handNeutralX = 0.50;
   let handNeutralY = 0.55;
   let lastRawHandX = 0.50;
@@ -590,7 +588,6 @@
   let smoothedAimY = 0.50;
   let requestAutoCalibrate = false;
 
-  // Pengali sensitivitas (2.6x berarti menggeser tangan 18% lebar kamera = 100% lebar layar)
   const NON_VR_SENSITIVITY_X = 2.65;
   const NON_VR_SENSITIVITY_Y = 2.55;
 
@@ -605,11 +602,10 @@
   let particles = [];
   
   let slingshotGroup, rubberBandLeft, rubberBandRight, ammoMesh, laserLine;
-  const SLINGSHOT_BASE_POS = new THREE.Vector3(0, -0.05, -0.95);
+  const SLINGSHOT_BASE_POS = new THREE.Vector3(0, -0.14, -0.95);
   let targetSlingshotPos = SLINGSHOT_BASE_POS.clone();
-  let targetSlingshotRotZ = 0;
-  let targetSlingshotRotY = 0;
-  let targetSlingshotRotX = 0;
+  let targetAimLocalPos = new THREE.Vector3(0, 0, -5.0);
+  let targetSlingshotRollZ = 0;
   let isHandControllingAim = false;
 
   let isDragging = false;
@@ -777,6 +773,7 @@
       switchText.innerText = "Non-VR 360";
       crosshairNormal.style.opacity = '0.95';
       requestAutoCalibrate = true;
+      setSlingshotAimFromNormalizedXY(0.5, 0.5, 0);
     } else {
       camFeed.style.opacity = isVRBoxSplit ? '0' : '1';
       if (natureEnvironmentGroup) natureEnvironmentGroup.visible = false;
@@ -788,27 +785,38 @@
       switchIcon.innerText = "🥽";
       switchText.innerText = "VR 360";
       crosshairNormal.style.opacity = '1';
+      setSlingshotAimFromNormalizedXY(0.5, 0.5, 0);
     }
   }
 
-  // --- FUNGSI BANTU MENGARAHKAN KETAPEL DARI KOORDINAT LAYAR (0..1) ---
+  // --- FUNGSI PENYELARAS SUDUT BIDIKAN & KETAPEL (SEJAJAR LURUS DI KEDALAMAN BALON) ---
   function setSlingshotAimFromNormalizedXY(normX, normY, rollAngle = 0) {
     const clampedX = THREE.MathUtils.clamp(normX, 0.04, 0.96);
     const clampedY = THREE.MathUtils.clamp(normY, 0.06, 0.94);
 
-    const rangeX = (gameMode === 'non-vr360') ? 1.32 : 0.95;
-    const rangeY = (gameMode === 'non-vr360') ? 0.82 : 0.65;
+    // Koordinat NDC layar (-1 s.d. +1)
+    const ndcX = (clampedX - 0.5) * 2.0;
+    const ndcY = -(clampedY - 0.5) * 2.0;
 
-    const worldX = (clampedX - 0.5) * rangeX;
-    const worldY = -(clampedY - 0.5) * rangeY - 0.08;
-    targetSlingshotPos.set(worldX, worldY, -0.95);
+    // Hitung ukuran bidang pandang kamera pada kedalaman balon (Z = -5.0)
+    const targetDist = 5.0;
+    const halfFovRad = THREE.MathUtils.degToRad(camera.fov * 0.5);
+    const halfH = Math.tan(halfFovRad) * targetDist;
+    const halfW = halfH * camera.aspect;
 
-    targetSlingshotRotY = -(clampedX - 0.5) * 0.72;
-    targetSlingshotRotX = -(clampedY - 0.5) * 0.52;
-    targetSlingshotRotZ = THREE.MathUtils.clamp(rollAngle, -0.45, 0.45);
+    // Titik target bidik persis di bidang kedalaman balon (Z = -5.0)
+    const aimWorldX = ndcX * halfW;
+    const aimWorldY = ndcY * halfH;
+    targetAimLocalPos.set(aimWorldX, aimWorldY, -targetDist);
+
+    // Posisi ketapel bergeser proporsional mengikuti arah bidik sehingga sejajar perspektif dengan tanda (+)
+    const slingX = aimWorldX * 0.135;
+    const slingY = -0.18 + (aimWorldY * 0.11);
+    targetSlingshotPos.set(slingX, slingY, -0.95);
+    targetSlingshotRollZ = THREE.MathUtils.clamp(rollAngle, -0.42, 0.42);
   }
 
-  // --- 2. SISTEM PELACAKAN TANGAN PRESISI TINGGI (SENSITIVITAS MOUSE PADA NON-VR 360) ---
+  // --- 2. SISTEM PELACAKAN TANGAN PRESISI TINGGI ---
   function setupHandTracking(videoElement) {
     const handCanvas = document.getElementById('hand-canvas');
     const ctx = handCanvas.getContext('2d');
@@ -842,17 +850,14 @@
 
       if (allHands.length === 0) {
         isHandControllingAim = false;
-        requestAutoCalibrate = true; // Saat tangan muncul kembali nanti, otomatis kalibrasi titik tengah nyaman
+        requestAutoCalibrate = true;
         if (!isDragging) {
-          targetSlingshotPos.copy(SLINGSHOT_BASE_POS);
-          targetSlingshotRotZ = 0;
-          targetSlingshotRotY = 0;
-          targetSlingshotRotX = 0;
+          setSlingshotAimFromNormalizedXY(0.5, 0.5, 0);
         }
         if (isHandPinching) {
           isHandPinching = false;
           pullVector.set(0, 0, 0);
-          ammoMesh.position.set(0, -0.08, 0);
+          ammoMesh.position.set(0, 0, 0);
           updateRubberBands();
         }
         if (gameMode === 'non-vr360') {
@@ -872,11 +877,9 @@
         const middleMcp = lm[9];
         const pinkyMcp = lm[17];
 
-        // Titik pusat pangkal telapak tangan (Stabil & tidak ikut bergeser saat jari mencubit!)
         const palmCenterX = getX((wrist.x + indexMcp.x + middleMcp.x + pinkyMcp.x) / 4);
         const palmCenterY = (wrist.y + indexMcp.y + middleMcp.y + pinkyMcp.y) / 4;
 
-        // Normalisasi jarak cubitan terhadap ukuran telapak tangan agar akurat di jarak dekat maupun jauh
         const palmSize = Math.max(0.05, Math.hypot(middleMcp.x - wrist.x, middleMcp.y - wrist.y));
         const pinchDist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
         const isPinching = (pinchDist / palmSize) < 0.42;
@@ -920,7 +923,6 @@
         lastRawHandX = gripHand.gripX;
         lastRawHandY = gripHand.gripY;
 
-        // Auto-kalibrasi titik tengah nyaman saat tangan pertama kali masuk ke kamera pada mode Non-VR 360
         if (requestAutoCalibrate && gameMode === 'non-vr360') {
           handNeutralX = gripHand.gripX;
           handNeutralY = gripHand.gripY;
@@ -932,11 +934,9 @@
         let targetNormX, targetNormY;
 
         if (gameMode === 'non-vr360') {
-          // MAPPING PRESISI ALA MOUSE: Gerakan kecil di sekitar handNeutral menggerakkan ketapel penuh
           const deltaX = (gripHand.gripX - handNeutralX) * NON_VR_SENSITIVITY_X;
           const deltaY = (gripHand.gripY - handNeutralY) * NON_VR_SENSITIVITY_Y;
 
-          // Jika tangan digeser melewati batas tepi layar, titik netral ikut bergeser halus (seperti mouse diangkat/digeser)
           if (Math.abs(deltaX) > 0.52) {
             handNeutralX = gripHand.gripX - (Math.sign(deltaX) * 0.52) / NON_VR_SENSITIVITY_X;
           }
@@ -947,9 +947,8 @@
           targetNormX = THREE.MathUtils.clamp(0.5 + deltaX, 0.04, 0.96);
           targetNormY = THREE.MathUtils.clamp(0.5 + deltaY, 0.06, 0.94);
 
-          // Dynamic Smoothing: Responsif saat bergerak cepat, super stabil saat berhenti membidik
           const moveSpeed = Math.hypot(targetNormX - smoothedAimX, targetNormY - smoothedAimY);
-          const alpha = THREE.MathUtils.clamp(0.18 + moveSpeed * 1.4, 0.18, 0.65);
+          const alpha = THREE.MathUtils.clamp(0.20 + moveSpeed * 1.4, 0.20, 0.68);
           smoothedAimX = THREE.MathUtils.lerp(smoothedAimX, targetNormX, alpha);
           smoothedAimY = THREE.MathUtils.lerp(smoothedAimY, targetNormY, alpha);
         } else {
@@ -959,7 +958,7 @@
 
         const dx = gripHand.gripX - gripHand.wristX;
         const dy = gripHand.gripY - gripHand.wristY;
-        const rollAngle = -Math.atan2(dx, -dy) * 0.32;
+        const rollAngle = -Math.atan2(dx, -dy) * 0.28;
 
         setSlingshotAimFromNormalizedXY(smoothedAimX, smoothedAimY, rollAngle);
 
@@ -981,14 +980,10 @@
           if (!isSingleHand && gripHand) {
             const rawX = (pullHand.pinchX - gripHand.gripX) * 0.85;
             const rawY = -(pullHand.pinchY - gripHand.gripY) * 0.85;
-            const cosR = Math.cos(-slingshotGroup.rotation.z);
-            const sinR = Math.sin(-slingshotGroup.rotation.z);
-            const relPullX = rawX * cosR - rawY * sinR;
-            const relPullY = rawX * sinR + rawY * cosR;
-            const stretchDist = Math.hypot(relPullX, relPullY);
+            const stretchDist = Math.hypot(rawX, rawY);
 
-            pullVector.x = THREE.MathUtils.clamp(relPullX, -0.32, 0.32);
-            pullVector.y = THREE.MathUtils.clamp(relPullY, -0.32, 0.25);
+            pullVector.x = THREE.MathUtils.clamp(rawX, -0.32, 0.32);
+            pullVector.y = THREE.MathUtils.clamp(rawY, -0.32, 0.25);
             pullVector.z = THREE.MathUtils.clamp(0.14 + stretchDist * 0.65, 0.14, 0.38);
 
             updateHandHintText("✊ Ketapel di Tangan • 🤏 Tarik & Lepas untuk Tembak!", "#22c55e");
@@ -997,7 +992,7 @@
             updateHandHintText("🤏 Bidik Tanda (+) ke Balon & Lepas Cubitan untuk Tembak!", "#22c55e");
           }
 
-          ammoMesh.position.set(pullVector.x, -0.08 + pullVector.y, pullVector.z);
+          ammoMesh.position.set(pullVector.x, pullVector.y, pullVector.z);
           updateRubberBands();
         } else {
           if (isHandPinching) {
@@ -1005,7 +1000,7 @@
             const isSmallPull = (analyzedHands.length === 1) || (Math.hypot(pullVector.x, pullVector.y) < 0.08);
             shootProjectile(isSmallPull);
             pullVector.set(0, 0, 0);
-            ammoMesh.position.set(0, -0.08, 0);
+            ammoMesh.position.set(0, 0, 0);
             updateRubberBands();
           }
 
@@ -1040,7 +1035,6 @@
   }
 
   function drawHandRoleVisual(ctx, landmarks, isFrontCam, role, isActiveAction, mappedAimX, mappedAimY) {
-    // Pada mode Non-VR 360 dengan latar alam 3D, tampilkan indikator kursor tangan minimalis & elegan
     if (gameMode === 'non-vr360' && !isVRBoxSplit) {
       const cx = mappedAimX * ctx.canvas.width;
       const cy = mappedAimY * ctx.canvas.height;
@@ -1109,10 +1103,7 @@
     } else {
       btn.classList.remove('active-hand');
       isHandControllingAim = false;
-      targetSlingshotPos.copy(SLINGSHOT_BASE_POS);
-      targetSlingshotRotZ = 0;
-      targetSlingshotRotY = 0;
-      targetSlingshotRotX = 0;
+      setSlingshotAimFromNormalizedXY(0.5, 0.5, 0);
       handCanvas.getContext('2d').clearRect(0, 0, handCanvas.width, handCanvas.height);
       updateHandHintText("👆 Sentuh & geser layar untuk mengarahkan ketapel, lepas untuk tembak!", "#38bdf8");
       showToast("Kontrol Tangan Nonaktif (Mode Sentuh)", "#475569");
@@ -1669,6 +1660,7 @@
     document.getElementById('vr-toast-right').style.left = rightPct;
   }
 
+  // --- MEMBANGUN KETAPEL DENGAN TITIK ORIGIN TEMBAK (0, 0, 0) AGAR SEJAJAR LURUS DENGAN BIDIKAN ---
   function buildTacticalSlingshot() {
     slingshotGroup = new THREE.Group();
     slingshotGroup.position.copy(SLINGSHOT_BASE_POS);
@@ -1681,42 +1673,43 @@
     });
     const neonAccentMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
 
+    // Titik (0, 0, 0) adalah pusat garpu ketapel tempat meluncurnya peluru & garis bidik
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, 0.24, 20), carbonMat);
-    handle.position.set(0, -0.36, 0);
+    handle.position.set(0, -0.30, 0);
 
     for (let i = 0; i < 3; i++) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.004, 8, 24), titaniumMat);
       ring.rotation.x = Math.PI / 2;
-      ring.position.set(0, -0.29 - (i * 0.05), 0);
+      ring.position.set(0, -0.23 - (i * 0.05), 0);
       slingshotGroup.add(ring);
     }
 
     const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.028, 0.035), carbonMat);
-    crossbar.position.set(0, -0.24, 0);
+    crossbar.position.set(0, -0.18, 0);
 
     const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.18, 0.028), titaniumMat);
-    leftArm.position.set(-0.125, -0.15, 0);
+    leftArm.position.set(-0.125, -0.09, 0);
     leftArm.rotation.z = 0.22;
 
     const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.18, 0.028), titaniumMat);
-    rightArm.position.set(0.125, -0.15, 0);
+    rightArm.position.set(0.125, -0.09, 0);
     rightArm.rotation.z = -0.22;
 
     const leftTipRoller = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.035, 16), neonAccentMat);
     leftTipRoller.rotation.z = Math.PI / 2;
-    leftTipRoller.position.set(-0.145, -0.065, 0);
+    leftTipRoller.position.set(-0.145, 0.0, 0);
 
     const rightTipRoller = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.035, 16), neonAccentMat);
     rightTipRoller.rotation.z = Math.PI / 2;
-    rightTipRoller.position.set(0.145, -0.065, 0);
+    rightTipRoller.position.set(0.145, 0.0, 0);
 
-    const sightFrame = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.004, 12, 32), titaniumMat);
-    sightFrame.position.set(0, -0.18, 0);
+    const sightFrame = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.004, 12, 32), titaniumMat);
+    sightFrame.position.set(0, -0.11, 0);
 
-    const sightCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.003, 0.002), neonAccentMat);
-    sightCrossH.position.set(0, -0.18, 0);
-    const sightCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.045, 0.002), neonAccentMat);
-    sightCrossV.position.set(0, -0.18, 0);
+    const sightCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.003, 0.002), neonAccentMat);
+    sightCrossH.position.set(0, -0.11, 0);
+    const sightCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.042, 0.002), neonAccentMat);
+    sightCrossV.position.set(0, -0.11, 0);
 
     const bandMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9 });
     rubberBandLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.18, 8), bandMat);
@@ -1727,13 +1720,14 @@
       roughness: 0.05, metalness: 0.3, clearcoat: 1.0
     });
     ammoMesh = new THREE.Mesh(new THREE.SphereGeometry(0.042, 24, 24), ammoMat);
-    ammoMesh.position.set(0, -0.08, 0);
+    ammoMesh.position.set(0, 0, 0);
 
+    // Garis laser tepat sepanjang sumbu (-Z) dari pusat garpu ketapel (0, 0, 0) menuju titik bidik
     const laserGeo = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(0, -0.06, 0),
-      new THREE.Vector3(0, -0.06 + (0.032 * 7.5), -7.5)
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0, -6.5)
     ]);
-    const laserMat = new THREE.LineBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.72 });
+    const laserMat = new THREE.LineBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.78 });
     laserLine = new THREE.Line(laserGeo, laserMat);
 
     slingshotGroup.add(
@@ -1746,8 +1740,8 @@
   }
 
   function updateRubberBands() {
-    const leftTip = new THREE.Vector3(-0.145, -0.065, 0);
-    const rightTip = new THREE.Vector3(0.145, -0.065, 0);
+    const leftTip = new THREE.Vector3(-0.145, 0.0, 0);
+    const rightTip = new THREE.Vector3(0.145, 0.0, 0);
     const ammoPos = ammoMesh.position;
     positionCylinderBetween(rubberBandLeft, leftTip, ammoPos);
     positionCylinderBetween(rubberBandRight, rightTip, ammoPos);
@@ -1876,7 +1870,7 @@
       setSlingshotAimFromNormalizedXY(nx, ny, 0);
 
       pullVector.set(0, 0, 0.22);
-      ammoMesh.position.set(0, -0.08, 0.22);
+      ammoMesh.position.set(0, 0, 0.22);
       updateRubberBands();
       playSound('lock');
     }
@@ -1893,7 +1887,7 @@
       setSlingshotAimFromNormalizedXY(nx, ny, 0);
 
       pullVector.set(0, 0, 0.24);
-      ammoMesh.position.set(0, -0.08, 0.24);
+      ammoMesh.position.set(0, 0, 0.24);
       updateRubberBands();
     } else {
       const dx = (pos.x - dragStart.x) / window.innerWidth;
@@ -1903,7 +1897,7 @@
       pullVector.y = THREE.MathUtils.clamp(-dy * 0.5, -0.25, 0.15);
       pullVector.z = THREE.MathUtils.clamp(Math.abs(dy) * 0.4, 0, 0.3);
 
-      ammoMesh.position.set(pullVector.x, -0.08 + pullVector.y, pullVector.z);
+      ammoMesh.position.set(pullVector.x, pullVector.y, pullVector.z);
       updateRubberBands();
     }
   }
@@ -1916,15 +1910,16 @@
     shootProjectile(isStraight);
 
     pullVector.set(0, 0, 0);
-    ammoMesh.position.set(0, -0.08, 0);
+    ammoMesh.position.set(0, 0, 0);
     updateRubberBands();
   }
 
+  // Mengambil sinar bidikan tepat dari pusat garpu ketapel (0,0,0) searah sumbu (-Z) ketapel
   function getSlingshotAimRay() {
-    const origin = new THREE.Vector3(0, -0.06, 0);
+    const origin = new THREE.Vector3(0, 0, 0);
     slingshotGroup.localToWorld(origin);
 
-    const localDir = new THREE.Vector3(0, 0.032, -1);
+    const localDir = new THREE.Vector3(0, 0, -1);
     const worldQuat = new THREE.Quaternion();
     slingshotGroup.getWorldQuaternion(worldQuat);
     const direction = localDir.applyQuaternion(worldQuat).normalize();
@@ -1940,14 +1935,15 @@
     });
     const bullet = new THREE.Mesh(bulletGeo, bulletMat);
 
-    const startPos = new THREE.Vector3(0, -0.06, 0);
+    const startPos = new THREE.Vector3(0, 0, 0);
     slingshotGroup.localToWorld(startPos);
     bullet.position.copy(startPos);
 
-    const localDir = new THREE.Vector3(0, 0.032, -1);
+    // Arah peluru sejajar lurus dengan sumbu (-Z) ketapel dan tanda bidikan (+)
+    const localDir = new THREE.Vector3(0, 0, -1);
     if (!isStraightTap) {
       localDir.x = -pullVector.x * 1.15;
-      localDir.y = -pullVector.y * 1.15 + 0.04;
+      localDir.y = -pullVector.y * 1.15;
     }
 
     const worldQuat = new THREE.Quaternion();
@@ -1955,7 +1951,7 @@
     const direction = localDir.applyQuaternion(worldQuat).normalize();
 
     scene.add(bullet);
-    projectiles.push({ mesh: bullet, geo: bulletGeo, mat: bulletMat, velocity: direction.multiplyScalar(24), life: 0 });
+    projectiles.push({ mesh: bullet, geo: bulletGeo, mat: bulletMat, velocity: direction.multiplyScalar(26), life: 0 });
   }
 
   // --- LOOP ANIMASI & RENDERING ---
@@ -2005,10 +2001,13 @@
     }
 
     if (slingshotGroup) {
-      slingshotGroup.position.lerp(targetSlingshotPos, 0.36);
-      slingshotGroup.rotation.x = THREE.MathUtils.lerp(slingshotGroup.rotation.x, targetSlingshotRotX, 0.34);
-      slingshotGroup.rotation.y = THREE.MathUtils.lerp(slingshotGroup.rotation.y, targetSlingshotRotY, 0.34);
-      slingshotGroup.rotation.z = THREE.MathUtils.lerp(slingshotGroup.rotation.z, targetSlingshotRotZ, 0.34);
+      slingshotGroup.position.lerp(targetSlingshotPos, 0.38);
+
+      // Arahkan ketapel langsung menatap titik target bidik (sejajar lurus 100%)
+      camera.updateMatrixWorld(true);
+      const worldAimPoint = targetAimLocalPos.clone().applyMatrix4(camera.matrixWorld);
+      slingshotGroup.lookAt(worldAimPoint);
+      slingshotGroup.rotateZ(targetSlingshotRollZ);
       slingshotGroup.updateMatrixWorld(true);
     }
 
@@ -2025,6 +2024,8 @@
       const { origin, direction } = getSlingshotAimRay();
       raycaster.set(origin, direction);
 
+      // Proyeksikan titik ujung sinar bidik (di kedalaman balon 5.0m) ke koordinat layar
+      // sehingga tanda (+) selalu sejajar lurus dengan garis laser & moncong ketapel
       const aimTarget3D = origin.clone().addScaledVector(direction, 5.0);
       aimTarget3D.project(camera);
 
@@ -2057,7 +2058,7 @@
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
       p.life += delta;
-      p.velocity.y -= 0.85 * delta;
+      p.velocity.y -= 0.45 * delta;
       p.mesh.position.addScaledVector(p.velocity, delta);
 
       let hit = false;
