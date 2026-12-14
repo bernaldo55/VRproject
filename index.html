@@ -6,7 +6,7 @@
   <title>MathSlingshot 3D — VR 360 & Scenic Nature Edition</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #090d16; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #000000; font-family: 'Segoe UI', Roboto, sans-serif; }
     
     #camera-feed {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -157,7 +157,7 @@
     }
 
     /* =====================================================================
-       MODE VR BOX / CARDBOARD (VR 360 STEREO)
+       MODE VR BOX / CARDBOARD (YOUTUBE 360 VR STEREO)
        ===================================================================== */
     #vr-layer {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -165,12 +165,12 @@
     }
     .vr-frame-icon-btn {
       position: fixed; top: 10px; z-index: 12; pointer-events: auto;
-      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2);
-      color: rgba(255, 255, 255, 0.85); height: 32px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.25);
+      color: rgba(255, 255, 255, 0.92); height: 32px; border-radius: 999px;
       display: flex; justify-content: center; align-items: center; gap: 4px;
       cursor: pointer; transition: 0.2s;
     }
-    .vr-frame-icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.22); }
+    .vr-frame-icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.25); }
     #vr-exit-btn { left: 10px; width: 32px; padding: 0; font-size: 14px; }
     
     #vr-optical-controls {
@@ -180,13 +180,14 @@
     #vr-optical-controls .vr-frame-icon-btn { position: static; padding: 0 8px; font-size: 10px; font-weight: 700; }
     #vr-optical-controls svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
 
+    /* Garis penanda tengah layar seperti YouTube VR Cardboard */
     #vr-center-divider {
       position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-      width: 2px; height: 32%; background: rgba(255,255,255,0.35); z-index: 9;
+      width: 2px; height: 100%; background: rgba(255, 255, 255, 0.22); z-index: 9;
     }
 
     .vr-mini-crosshair {
-      position: fixed; top: 50%; width: 32px; height: 32px;
+      position: fixed; top: 50%; width: 30px; height: 30px;
       transform: translate(-50%, -50%); z-index: 10; pointer-events: none;
       transition: transform 0.15s ease, filter 0.15s ease, left 0.2s ease;
     }
@@ -198,7 +199,7 @@
     }
 
     .vr-eye-hud {
-      position: fixed; top: 15%; width: 30%; height: 70%;
+      position: fixed; top: 19%; width: 27%; height: 62%;
       transform: translateX(-50%);
       display: flex; flex-direction: column; justify-content: space-between; align-items: center;
       z-index: 9; pointer-events: none; text-align: center;
@@ -209,7 +210,7 @@
 
     .vr-mini-card {
       background: rgba(15, 23, 42, 0.82); border: 1.5px solid rgba(56, 189, 248, 0.75);
-      border-radius: 12px; padding: 4px 8px; color: #fff; width: 92%;
+      border-radius: 12px; padding: 4px 8px; color: #fff; width: 88%;
     }
     .vr-mini-meta {
       display: flex; justify-content: space-between; font-size: 9px; font-weight: 800; color: #38bdf8;
@@ -220,7 +221,7 @@
       display: flex; align-items: center; justify-content: center;
     }
     .vr-mini-hint {
-      background: rgba(0, 0, 0, 0.65); color: #cbd5e1; font-size: 8px;
+      background: rgba(0, 0, 0, 0.75); color: #cbd5e1; font-size: 8px;
       padding: 3px 7px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.35);
     }
 
@@ -333,7 +334,7 @@
       </div>
       <div class="mode-card" id="card-vr360" onclick="selectStartGameMode('vr360')">
         <div class="mode-card-title">🥽 VR 360 (AR Box)</div>
-        <div class="mode-card-desc">Kamera ruang nyata 360° dengan sensor kepala & layar ganda untuk VR Box.</div>
+        <div class="mode-card-desc">Kamera ruang nyata 360° dengan sensor kepala & lensa ganda ala YouTube 360 VR.</div>
       </div>
     </div>
 
@@ -473,7 +474,7 @@
         </svg>
       </button>
 
-      <button type="button" class="icon-btn vr-accent" onclick="enterVRBoxSplitScreen()" title="Masuk Tampilan Kacamata VR Box (Split Screen)">
+      <button type="button" class="icon-btn vr-accent" onclick="enterVRBoxSplitScreen()" title="Masuk Tampilan Kacamata VR Box (YouTube 360)">
         <svg viewBox="0 0 24 24">
           <rect x="2" y="7" width="20" height="10" rx="2"/>
           <path d="M9 17l2-3h2l2 3"/>
@@ -500,7 +501,7 @@
       <button type="button" class="icon-btn rank-accent" onclick="openLeaderboard()" title="Papan Peringkat">
         <svg viewBox="0 0 24 24">
           <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
-          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+          <path d="M18 9h1.5a2.5 0 0 0 0-5H18"/>
           <path d="M4 22h16"/>
           <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
           <path d="M14 14.66V17c0 .55-.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
@@ -510,7 +511,7 @@
     </div>
   </div>
 
-  <!-- HUD MODE VR BOX (SPLIT SCREEN) -->
+  <!-- HUD MODE VR BOX (YOUTUBE 360 STEREO) -->
   <div id="vr-layer">
     <button type="button" id="vr-exit-btn" class="vr-frame-icon-btn" onclick="exitVRBoxSplitScreen()" title="Keluar Tampilan VR Box">✕</button>
     
@@ -522,7 +523,7 @@
         <span id="vr-ipd-label">60</span>
       </button>
 
-      <button type="button" id="vr-lens-btn" class="vr-frame-icon-btn" onclick="cycleLensDistortion()" title="Atur Cekungan Lensa VR">
+      <button type="button" id="vr-lens-btn" class="vr-frame-icon-btn" onclick="cycleLensDistortion()" title="Atur Profil Lensa VR (YouTube 360)">
         <svg viewBox="0 0 24 24">
           <circle cx="8" cy="12" r="4"/>
           <circle cx="16" cy="12" r="4"/>
@@ -601,20 +602,21 @@
   let grassInstancedMesh, grassCount = 1100;
   let cloudsGroup = [];
 
+  // Preset Optik Lensa VR (YouTube 360 / Google Cardboard)
   let lensPresetIndex = 0;
   const lensPresets = [
-    { code: "1", name: "Cekung Sedang", k1: 0.34, k2: 0.16, zoom: 1.08 },
-    { code: "2", name: "Cekung Kuat",   k1: 0.52, k2: 0.25, zoom: 1.14 },
-    { code: "3", name: "Cekung Ringan", k1: 0.18, k2: 0.08, zoom: 1.04 },
-    { code: "0", name: "Datar (Off)",   k1: 0.00, k2: 0.00, zoom: 1.00 }
+    { code: "1", name: "YouTube VR 360 (Standar)", k1: 0.38, k2: 0.18, zoom: 0.85, maskRadius: 0.90, feather: 0.045 },
+    { code: "2", name: "VR Box Lensa Tebal",       k1: 0.54, k2: 0.26, zoom: 0.80, maskRadius: 0.88, feather: 0.045 },
+    { code: "3", name: "VR Box Lensa Lebar",       k1: 0.24, k2: 0.10, zoom: 0.90, maskRadius: 0.93, feather: 0.040 },
+    { code: "0", name: "Tanpa Masker Lensa",       k1: 0.00, k2: 0.00, zoom: 1.00, maskRadius: 2.00, feather: 0.010 }
   ];
 
   let ipdPresetIndex = 1;
   const ipdPresets = [
-    { label: "56", name: "IPD 56mm (Anak / Rapat)",  leftX: 0.30, rightX: 0.70, eyeSep: 0.042 },
-    { label: "60", name: "IPD 60mm (VR Box Standar)", leftX: 0.28, rightX: 0.72, eyeSep: 0.050 },
+    { label: "56", name: "IPD 56mm (Anak / Rapat)",  leftX: 0.295, rightX: 0.705, eyeSep: 0.042 },
+    { label: "60", name: "IPD 60mm (VR Box Standar)", leftX: 0.280, rightX: 0.720, eyeSep: 0.050 },
     { label: "64", name: "IPD 64mm (Dewasa)",         leftX: 0.265, rightX: 0.735, eyeSep: 0.058 },
-    { label: "68", name: "IPD 68mm (Lebar)",          leftX: 0.25, rightX: 0.75, eyeSep: 0.064 }
+    { label: "68", name: "IPD 68mm (Lebar)",          leftX: 0.255, rightX: 0.745, eyeSep: 0.064 }
   ];
 
   let isHandTrackingEnabled = true;
@@ -1177,7 +1179,7 @@
 
     if (isVRBoxSplit) {
       const ipd = ipdPresets[ipdPresetIndex];
-      const halfW = ctx.canvas.width * 0.44;
+      const halfW = ctx.canvas.width * 0.40;
       renderEyeSkeleton((ipd.leftX * ctx.canvas.width) - halfW / 2, halfW);
       renderEyeSkeleton((ipd.rightX * ctx.canvas.width) - halfW / 2, halfW);
     } else {
@@ -1310,20 +1312,17 @@
   function formatMathToHTML(rawText) {
     let safe = escapeHtml(String(rawText));
 
-    // 1. Konversi pangkat dengan tanda ^ (misal: 2^3, 10^2, x^2, (1/2)^2)
     safe = safe.replace(/\^(\([^)]+\)|[a-zA-Z0-9+-]+)/g, (_, exp) => {
       const cleanExp = exp.replace(/^\(|\)$/g, '');
       return `<sup class="math-sup">${cleanExp}</sup>`;
     });
 
-    // 2. Konversi karakter unicode pangkat (², ³, dll.)
     const unicodeSupMap = { '⁰':'0', '¹':'1', '²':'2', '³':'3', '⁴':'4', '⁵':'5', '⁶':'6', '⁷':'7', '⁸':'8', '⁹':'9' };
     safe = safe.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (match) => {
       const normalDigits = match.split('').map(c => unicodeSupMap[c] || c).join('');
       return `<sup class="math-sup">${normalDigits}</sup>`;
     });
 
-    // 3. Konversi pecahan campuran (misal: 1 3/4) dan pecahan biasa (misal: 3/4)
     safe = safe.replace(/(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)/g, (_, whole, num, den) => {
       const wholeHtml = whole ? `<span>${whole}</span>` : '';
       return `<span style="display:inline-flex;align-items:center;gap:2px;">${wholeHtml}<span class="math-frac"><span class="math-frac-num">${num}</span><span class="math-frac-den">${den}</span></span></span>`;
@@ -1390,7 +1389,7 @@
     spawnBalloons([ansDisplay, ...distractors]);
   }
 
-  // --- 4. ENGINE 3D PBR + DUNIA ALAM SINEMATIK ---
+  // --- 4. ENGINE 3D PBR + DUNIA ALAM SINEMATIK + YOUTUBE 360 VR LENS SHADER ---
   function setupThreeJS() {
     SLINGSHOT_BASE_POS = new THREE.Vector3(0, -0.18, -0.95);
     targetSlingshotPos = SLINGSHOT_BASE_POS.clone();
@@ -1445,12 +1444,18 @@
     const preset = lensPresets[lensPresetIndex];
     const ipd = ipdPresets[ipdPresetIndex];
 
+    // Shader Lensa VR YouTube 360 / Google Cardboard:
+    // - Latar luar hitam pekat
+    // - Lubang lensa oval/squircle melengkung simetris untuk masing-masing mata
+    // - Distorsi optik terbalik bebas garis belah tengah
     barrelMaterial = new THREE.ShaderMaterial({
       uniforms: {
         tDiffuse: { value: vrRenderTarget.texture },
         k1: { value: preset.k1 },
         k2: { value: preset.k2 },
         zoom: { value: preset.zoom },
+        maskRadius: { value: preset.maskRadius },
+        feather: { value: preset.feather },
         leftCenterX: { value: ipd.leftX },
         rightCenterX: { value: ipd.rightX },
         aspect: { value: (window.innerWidth * 0.5) / window.innerHeight }
@@ -1467,6 +1472,8 @@
         uniform float k1;
         uniform float k2;
         uniform float zoom;
+        uniform float maskRadius;
+        uniform float feather;
         uniform float leftCenterX;
         uniform float rightCenterX;
         uniform float aspect;
@@ -1474,29 +1481,44 @@
 
         void main() {
           bool isRightEye = vUv.x > 0.5;
-          vec2 screenLensCenter = vec2(isRightEye ? rightCenterX : leftCenterX, 0.5);
+
+          // Pusat optik lensa mata kiri/kanan di layar (mengikuti IPD)
+          vec2 lensCenter = vec2(isRightEye ? rightCenterX : leftCenterX, 0.5);
+          // Pusat viewport hasil render StereoEffect (kiri = 0.25, kanan = 0.75)
           vec2 sourceCenter = vec2(isRightEye ? 0.75 : 0.25, 0.5);
 
-          vec2 rel = vec2((vUv.x - screenLensCenter.x) * 4.0, (vUv.y - screenLensCenter.y) * 2.0);
+          // Koordinat relatif dari pusat masing-masing lensa (-1.0 s/d +1.0)
+          vec2 rel = vec2((vUv.x - lensCenter.x) * 4.0, (vUv.y - lensCenter.y) * 2.0);
           vec2 relAspect = vec2(rel.x * aspect, rel.y);
           float r2 = dot(relAspect, relAspect);
 
-          float barrelFactor = zoom / (1.0 + k1 * r2 + k2 * r2 * r2);
-          vec2 warpedRel = rel * barrelFactor;
+          // Distorsi Barrel terbalik ala YouTube VR / Google Cardboard
+          float distortion = 1.0 + k1 * r2 + k2 * r2 * r2;
+          vec2 warpedRel = (rel * distortion) / max(zoom, 0.1);
 
+          // Pemetaan presisi ke tengah viewport mata masing-masing (mencegah belahan kamera)
           vec2 warpedUv = vec2(
             sourceCenter.x + warpedRel.x * 0.25,
             sourceCenter.y + warpedRel.y * 0.5
           );
 
-          float minX = isRightEye ? 0.502 : 0.0;
-          float maxX = isRightEye ? 1.0 : 0.498;
+          // Batas ketat setengah layar per mata
+          float minX = isRightEye ? 0.504 : 0.004;
+          float maxX = isRightEye ? 0.996 : 0.496;
 
-          if (warpedUv.x < minX || warpedUv.x > maxX || warpedUv.y < 0.0 || warpedUv.y > 1.0) {
+          if (warpedUv.x < minX || warpedUv.x > maxX || warpedUv.y < 0.004 || warpedUv.y > 0.996) {
             gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
-          } else {
-            gl_FragColor = texture2D(tDiffuse, warpedUv);
+            return;
           }
+
+          vec4 texColor = texture2D(tDiffuse, warpedUv);
+
+          // Bentuk lubang lensa Squircle (Oval melengkung lembut persis YouTube 360 VR)
+          vec2 lensCoord = abs(rel);
+          float squircle = pow(pow(lensCoord.x * 0.96, 3.2) + pow(lensCoord.y * 0.96, 3.2), 1.0 / 3.2);
+          float vignetteMask = 1.0 - smoothstep(maskRadius - feather, maskRadius, squircle);
+
+          gl_FragColor = vec4(texColor.rgb * vignetteMask, 1.0);
         }
       `
     });
@@ -1753,6 +1775,8 @@
     barrelMaterial.uniforms.k1.value = p.k1;
     barrelMaterial.uniforms.k2.value = p.k2;
     barrelMaterial.uniforms.zoom.value = p.zoom;
+    barrelMaterial.uniforms.maskRadius.value = p.maskRadius;
+    barrelMaterial.uniforms.feather.value = p.feather;
     document.getElementById('vr-lens-code').innerText = p.code;
     showToast(p.name, "#7c3aed");
   }
@@ -1969,9 +1993,7 @@
     const centerX = 256;
     const centerY = 128;
 
-    // Cek pola Pecahan Campuran atau Pecahan Biasa (misal: "1 3/4" atau "3/4")
     const fracMatch = str.match(/^(?:(-?\d+)\s+)?(-?\d+)\s*\/\s*(\d+)$/);
-    // Cek pola Pangkat (misal: "2^3", "10^4", atau "5²")
     const powMatch = str.match(/^([a-zA-Z0-9().,-]+)\^([a-zA-Z0-9+-]+)$/);
 
     if (fracMatch) {
@@ -1994,17 +2016,14 @@
       const denW = ctx.measureText(den).width;
       const lineHalfW = Math.max(numW, denW, 48) * 0.65;
 
-      // Pembilang (Atas)
       ctx.fillText(num, fracX, centerY - 40);
 
-      // Garis Pemisah Pecahan
       ctx.lineWidth = 7;
       ctx.beginPath();
       ctx.moveTo(fracX - lineHalfW, centerY);
       ctx.lineTo(fracX + lineHalfW, centerY);
       ctx.stroke();
 
-      // Penyebut (Bawah)
       ctx.fillText(den, fracX, centerY + 44);
 
     } else if (powMatch) {
@@ -2304,6 +2323,7 @@
     if (isVRBoxSplit && stereoEffect) {
       renderer.setRenderTarget(vrRenderTarget);
       renderer.autoClear = false;
+      renderer.setClearColor(0x000000, 1);
       renderer.clear();
 
       if (gameMode === 'vr360') {
